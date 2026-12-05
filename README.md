@@ -1,8 +1,10 @@
 # classkoytay
 
+**Designed & built by [shohanulx](https://github.com/shohanulx)** · RUET EEE
+
 An app for RUET students: your class routine, attendance marks, class tests (CTs), lab tests, the EEE syllabus, the faculty directory and lab-report cover pages in one place. It runs as an **Android app** and as a website, and you can sign in with Google so your data is backed up.
 
-**Get the Android app:** open [Releases](https://github.com/shohanulx/classkoytay/releases/latest) on your phone, download `classkoytay.apk` and open it. If Android asks, allow "Install unknown apps". **Web version:** https://shohanulx.github.io/classkoytay/
+**Get the Android app:** download it directly from [Google Drive](https://drive.usercontent.google.com/download?id=1DlhcakbZJJui6Gz-nmn0uYRE3hnYebSf&export=download&confirm=t), or open [Releases](https://github.com/shohanulx/classkoytay/releases/latest) on your phone, download `classkoytay.apk` and open it. If Android asks, allow "Install unknown apps". **Web version:** https://shohanulx.github.io/classkoytay/
 
 ## What it does
 - **Every semester (1-1 to 4-2)**: tap the semester name at the top to switch between semesters or start a new one (level, section, routine, running week). Each semester keeps its own routine, attendance and CTs, and old ones stay saved. The course picker shows that semester's syllabus courses, the 4th-year electives, and every other course for retakes. When week 14 ends, Today offers to start the next semester.

@@ -51,6 +51,8 @@
     trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/>',
   };
   const ic = (n, cls = 'i') => `<svg viewBox="0 0 24 24" class="${cls}">${ICONS[n] || ''}</svg>`;
+  const MADE_BY = 'shohanulx';
+  const madeBy = (cls = '') => `<div class="madeby ${cls}"><span class="mb-av" aria-hidden="true">S</span><span class="mb-t"><small>Designed &amp; built by</small><b>${MADE_BY}</b></span><span class="mb-tag">RUET EEE</span></div>`;
   const LOGO = '<svg viewBox="0 0 64 64"><defs><linearGradient id="ckg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a6cff"/><stop offset=".55" stop-color="#3442d6"/><stop offset="1" stop-color="#1b2180"/></linearGradient><linearGradient id="ckgl2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><radialGradient id="ckdot2" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#e6fff8"/><stop offset=".4" stop-color="#3fe0c0"/><stop offset="1" stop-color="#0a8c78"/></radialGradient></defs><rect width="64" height="64" rx="17" fill="url(#ckg2)"/><path d="M4 22C4 11 11 4 22 4h20c11 0 18 7 18 18v2C44 30 22 30 4 22Z" fill="url(#ckgl2)"/><path d="M38.16 15.09A18 18 0 1 1 25.84 15.09" fill="none" stroke="#0b1050" stroke-opacity=".35" stroke-width="5" stroke-linecap="round" transform="translate(0 1.6)"/><path d="M38.16 15.09A18 18 0 1 1 25.84 15.09" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M24 32.5l5.5 5.5L40.5 27" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25.84" cy="15.09" r="4" fill="url(#ckdot2)"/></svg>';
 
   /* ---------------- utils ---------------- */
@@ -419,7 +421,7 @@
       <h1>Your semester, <em>in order</em>.</h1>
       <p class="muted">Routine, attendance marks under the syllabus rule (90% → 10/10), class tests and lab tests, the full EEE syllabus, faculty directory and lab-report covers — for every semester from 1-1 to 4-2.</p>
       ${dots}<button class="btn primary block" data-act="onb-next">Get started</button>
-      ${CLOUD.configured ? `<button class="btn block" style="margin-top:10px" data-act="cloud-login">${GOOGLE_G} Continue with Google — restore my data</button>` : ''}</div>`;
+      ${CLOUD.configured ? `<button class="btn block" style="margin-top:10px" data-act="cloud-login">${GOOGLE_G} Continue with Google — restore my data</button>` : ''}${madeBy('onb-by')}</div>`;
     if (onb.step === 1) return `<div class="onb page"><h1>Two quick <em>permissions</em></h1>
       <p class="muted">So reminders ring on time and attendance can mark itself when you walk into class.</p>
       ${permCards()}
@@ -1076,7 +1078,7 @@
     ];
     return `<h1 class="page-title">More</h1><p class="page-sub">${esc(sem.label)}${sem.section ? ` · Section ${esc(sem.section)}` : ''} · RUET EEE</p>
       <div class="tiles stagger">${tiles.map(([to, icn, t, d, col], i) => { const [k, v] = to.split(':'); return `<button class="tile" style="--i:${i};--q:${col}" ${k === 'go' ? `data-act="go" data-to="${v}"` : `data-act="${v}"`}><span class="ti">${ic(icn, '')}</span><b>${t}</b><span>${d}</span></button>`; }).join('')}</div>
-      <h2 class="sec">Your details</h2>${profileCard()}`;
+      <h2 class="sec">Your details</h2>${profileCard()}${madeBy()}`;
   }
   function profileCard() {
     const p = state.profile, sem = S();
@@ -1619,7 +1621,7 @@
 
       <h2 class="sec" style="--i:8">Backup</h2>
       <div class="card row wrap" style="--i:9"><button class="btn" data-act="export-json">${ic('download')} Export backup</button><label class="btn">${ic('upload')} Import backup<input type="file" accept="application/json" id="importF" hidden></label><button class="btn danger" data-act="reset-all">Reset app</button></div>
-      <p class="small faint" style="text-align:center;margin-top:20px">classkoytay · made for RUET students${cloudUser ? ' · backed up to your Google account' : ' · data stays on this device'}</p>
+      ${madeBy()}<p class="small faint" style="text-align:center;margin-top:10px">classkoytay by ${MADE_BY} · made for RUET students${cloudUser ? ' · backed up to your Google account' : ' · data stays on this device'}</p>
       </div>`;
   }
   function weekSheet() {

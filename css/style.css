@@ -655,3 +655,16 @@ body.has-onb .tabbar, body.has-onb .topbar, body.has-onb .fab { display: none; }
 @media print {
   body * { visibility: hidden; }
 }
+
+/* maker signature */
+.brand-by { font: 600 9.5px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; margin-left: 6px; padding: 3px 6px; border-radius: 99px; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); vertical-align: 2px; white-space: nowrap; }
+.madeby { display: flex; align-items: center; gap: 12px; margin: 26px auto 6px; max-width: 340px; padding: 12px 16px; border-radius: 18px; background: var(--card); box-shadow: var(--lift-1); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); }
+.madeby .mb-av { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font: 700 18px/1 var(--serif); color: #fff; background: linear-gradient(145deg, #5a6cff, #1b2180); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 6px 14px -6px #3442d6; }
+.madeby .mb-t { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.madeby .mb-t small { font-size: 11px; color: var(--muted); }
+.madeby .mb-t b { font: 650 17px/1.2 var(--serif); letter-spacing: -.01em; }
+.madeby .mb-tag { font: 600 10px/1 var(--sans); letter-spacing: .06em; color: var(--muted); }
+.madeby.onb-by { margin-top: 22px; background: transparent; box-shadow: none; }
+@media (max-width: 520px) {
+  .brand-by { display: block; width: max-content; margin: 2px 0 1px; padding: 2px 6px; font-size: 8.5px; vertical-align: 0; }
+}
