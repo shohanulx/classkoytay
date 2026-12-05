@@ -11,5 +11,6 @@ public class BootReceiver extends BroadcastReceiver {
         if (!GeofenceStore.prefs(context).getBoolean("active", false)) return;
         GeofenceStore.addEvent(context, "_system", "boot");
         GeofenceStore.register(context);
+        ClassCheckReceiver.scheduleNext(context);
     }
 }

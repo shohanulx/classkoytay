@@ -55,9 +55,10 @@ public final class GeofenceStore {
                 JSONObject f = arr.getJSONObject(i);
                 list.add(new Geofence.Builder()
                         .setRequestId(f.getString("id"))
-                        .setCircularRegion(f.getDouble("lat"), f.getDouble("lng"), (float) Math.max(30, f.getDouble("r")))
+                        // Android geofences are unreliable below ~75 m indoors; the class-time fixes do the precise check.
+                        .setCircularRegion(f.getDouble("lat"), f.getDouble("lng"), (float) Math.max(75, f.getDouble("r")))
                         .setExpirationDuration(Geofence.NEVER_EXPIRE)
-                        .setNotificationResponsiveness(30_000)
+                        .setNotificationResponsiveness(20_000)
                         .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER | Geofence.GEOFENCE_TRANSITION_EXIT)
                         .build());
             }
@@ -77,10 +78,21 @@ public final class GeofenceStore {
         LocationServices.getGeofencingClient(c).removeGeofences(pendingIntent(c));
     }
 
-    static synchronized void addEvent(Context c, String id, String type) {
+    static void addEvent(Context c, String id, String type) { addEvent(c, id, type, null); }
+
+    /** A one-off location fix taken during a class. */
+    static void addFix(Context c, double lat, double lng, float acc) {
+        try {
+            JSONObject x = new JSONObject();
+            x.put("lat", lat); x.put("lng", lng); x.put("acc", (double) acc);
+            addEvent(c, "_fix", "fix", x);
+        } catch (Exception ignored) { }
+    }
+
+    static synchronized void addEvent(Context c, String id, String type, JSONObject extra) {
         try {
             JSONArray arr = new JSONArray(prefs(c).getString("events", "[]"));
-            JSONObject e = new JSONObject();
+            JSONObject e = extra != null ? extra : new JSONObject();
             e.put("t", System.currentTimeMillis());
             e.put("id", id);
             e.put("type", type);

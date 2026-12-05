@@ -99,6 +99,8 @@ window.ckNative = !isNative ? null : {
   async openSettings() { return Geofence.openAppSettings(); },
   async startGeofence(fences) { return Geofence.setFences({ fences: fences.map((f) => ({ id: f.id, name: f.name, lat: f.lat, lng: f.lng, r: Math.max(30, f.r) })) }); },
   async stopGeofence() { return Geofence.stop(); },
+  /** Epoch-ms times when Android should take a one-off location fix (a few per class) */
+  async setChecks(times) { return Geofence.setChecks({ times }); },
   async geoStatus() { return Geofence.getStatus(); },
   async geoEvents() { return (await Geofence.getEvents()).events || []; },
   onResume(cb) { App.addListener('resume', cb); },

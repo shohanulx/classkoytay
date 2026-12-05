@@ -43,10 +43,23 @@ public class GeofencePlugin extends Plugin {
         call.resolve(r);
     }
 
+    /** Times (epoch ms) when Android should take a location fix — a few per class. */
+    @PluginMethod
+    public void setChecks(PluginCall call) {
+        JSArray times = call.getArray("times");
+        GeofenceStore.prefs(getContext()).edit().putString("checks", times == null ? "[]" : times.toString()).apply();
+        ClassCheckReceiver.scheduleNext(getContext());
+        JSObject r = new JSObject();
+        android.app.AlarmManager am = (android.app.AlarmManager) getContext().getSystemService(android.content.Context.ALARM_SERVICE);
+        r.put("exact", Build.VERSION.SDK_INT < 31 || (am != null && am.canScheduleExactAlarms()));
+        call.resolve(r);
+    }
+
     @PluginMethod
     public void stop(PluginCall call) {
         GeofenceStore.unregister(getContext());
-        GeofenceStore.prefs(getContext()).edit().putBoolean("active", false).putString("inside", "").apply();
+        GeofenceStore.prefs(getContext()).edit().putBoolean("active", false).putString("inside", "").commit();
+        ClassCheckReceiver.scheduleNext(getContext()); // cancels the pending check (inactive)
         GeofenceStore.addEvent(getContext(), "_system", "stopped");
         call.resolve();
     }
@@ -74,6 +87,7 @@ public class GeofencePlugin extends Plugin {
                 o.put("t", e.getLong("t"));
                 o.put("id", e.getString("id"));
                 o.put("type", e.getString("type"));
+                if (e.has("lat")) { o.put("lat", e.getDouble("lat")); o.put("lng", e.getDouble("lng")); o.put("acc", e.getDouble("acc")); }
                 out.put(o);
             }
             JSObject r = new JSObject();

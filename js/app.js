@@ -45,10 +45,13 @@
     back: '<path d="m15 18-6-6 6-6"/>',
     calc: '<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8 6.5h8M8 11h.01M12 11h.01M16 11h.01M8 14.5h.01M12 14.5h.01M16 14.5h.01M8 18h.01M12 18h4"/>',
     print: '<path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/>',
+    table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14.5h18M9 9v11M15 9v11"/>',
+    phone: '<path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.1 6.1l1.4-2.3L20 15.5V19a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>',
+    chat: '<path d="M20 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-4.2A8.5 8.5 0 1 1 20 11.5Z"/><path d="M8.5 9.5c.3 2.6 2.4 4.7 5 5"/>',
     trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/>',
   };
   const ic = (n, cls = 'i') => `<svg viewBox="0 0 24 24" class="${cls}">${ICONS[n] || ''}</svg>`;
-  const LOGO = '<svg viewBox="0 0 64 64"><defs><linearGradient id="ckg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3554e0"/><stop offset="1" stop-color="#1a2a86"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#ckg2)"/><path d="M38.16 15.09A18 18 0 1 1 25.84 15.09" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M24 32.5l5.5 5.5L40.5 27" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25.84" cy="15.09" r="3.3" fill="#35d0a5"/></svg>';
+  const LOGO = '<svg viewBox="0 0 64 64"><defs><linearGradient id="ckg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a6cff"/><stop offset=".55" stop-color="#3442d6"/><stop offset="1" stop-color="#1b2180"/></linearGradient><linearGradient id="ckgl2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><radialGradient id="ckdot2" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#e6fff8"/><stop offset=".4" stop-color="#3fe0c0"/><stop offset="1" stop-color="#0a8c78"/></radialGradient></defs><rect width="64" height="64" rx="17" fill="url(#ckg2)"/><path d="M4 22C4 11 11 4 22 4h20c11 0 18 7 18 18v2C44 30 22 30 4 22Z" fill="url(#ckgl2)"/><path d="M38.16 15.09A18 18 0 1 1 25.84 15.09" fill="none" stroke="#0b1050" stroke-opacity=".35" stroke-width="5" stroke-linecap="round" transform="translate(0 1.6)"/><path d="M38.16 15.09A18 18 0 1 1 25.84 15.09" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M24 32.5l5.5 5.5L40.5 27" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25.84" cy="15.09" r="4" fill="url(#ckdot2)"/></svg>';
 
   /* ---------------- utils ---------------- */
   const $ = (s, r = document) => r.querySelector(s);
@@ -85,6 +88,7 @@
     },
     profile: { name: '', roll: '', section: '', series: '' },
     covers: [],
+    labs: [],
     permAsked: false,
     notified: {},
     geoLog: [],
@@ -95,6 +99,7 @@
     state.settings = Object.assign(defaults().settings, state.settings);
     state.profile = Object.assign(defaults().profile, state.profile || {});
     if (!Array.isArray(state.covers)) state.covers = [];
+    if (!Array.isArray(state.labs)) state.labs = [];
     for (const s of Object.values(state.semesters || {})) { if (!Array.isArray(s.labtests)) s.labtests = []; if (!Array.isArray(s.cts)) s.cts = []; }
   }
   migrate();
@@ -282,7 +287,7 @@
 
   /* ---------------- routing ---------------- */
   let route = 'today', routeArg = null;
-  const ui = { routineMode: 'week', routineWeek: null, sylTab: null, sylQ: '', ctFilter: 'upcoming', testsTab: 'ct', facQ: '' };
+  const ui = { routineMode: 'day', rday: null, facDept: 'EEE', labCode: null, routineWeek: null, sylTab: null, sylQ: '', ctFilter: 'upcoming', testsTab: 'ct', facQ: '' };
   function go(to, arg = null) { route = to; routeArg = arg; location.hash = arg ? `${to}/${encodeURIComponent(arg)}` : to; }
   window.addEventListener('hashchange', () => { const [r, a] = location.hash.slice(1).split('/'); route = r || 'today'; routeArg = a ? decodeURIComponent(a) : null; render(); });
 
@@ -292,17 +297,17 @@
     if (!state.onboarded || !S()) { document.body.classList.add('has-onb'); $('#view').innerHTML = viewOnboarding(); lastView = 'onb'; return; }
     document.body.classList.remove('has-onb');
     renderTop();
-    const views = { today: viewToday, routine: viewRoutine, attendance: viewAttendance, course: viewCourse, ct: viewTests, syllabus: viewSyllabus, syl: viewSyllabusCourse, settings: viewSettings, more: viewMore, faculty: viewFaculty, cover: viewCover };
+    const views = { today: viewToday, routine: viewRoutine, attendance: viewAttendance, course: viewCourse, ct: viewTests, syllabus: viewSyllabus, syl: viewSyllabusCourse, settings: viewSettings, more: viewMore, faculty: viewFaculty, cover: viewCover, prof: viewProfile, labs: viewLabs, lab: viewLab };
     const fn = views[route] || viewToday;
     const sig = `${route}|${routeArg}`; const same = calm || sig === lastView; lastView = sig;
     $('#view').innerHTML = `<div class="page ${same ? 'calm' : ''}">${fn(routeArg)}</div>`;
     const tabs = ['today', 'routine', 'attendance', 'ct', 'more'];
-    const map = { course: 'attendance', syl: 'more', syllabus: 'more', faculty: 'more', cover: 'more', settings: 'more' };
+    const map = { course: 'attendance', syl: 'more', syllabus: 'more', faculty: 'more', cover: 'more', settings: 'more', prof: 'more', labs: 'more', lab: 'more' };
     const active = tabs.indexOf(route in map ? map[route] : route);
     $$('#tabbar button').forEach((b, i) => b.classList.toggle('on', i === active));
     $('#tabInk').style.opacity = active < 0 ? 0 : 1;
     if (active >= 0) $('#tabInk').style.transform = `translateX(${active * 100}%)`;
-    requestAnimationFrame(() => { animateMeters(); if (route === 'settings') initMap(); if (route === 'cover') coverMounted(); });
+    requestAnimationFrame(() => { animateMeters(); initTilt(); if (route === 'routine') initRail(); if (route === 'settings') initMap(); if (route === 'cover') coverMounted(); });
     if (!same) window.scrollTo({ top: 0 });
   }
   function animateMeters() {
@@ -410,7 +415,7 @@
     if (onb.preset == null) onb.preset = defaultSource(onb.level);
     const dots = `<div class="dots">${[0, 1, 2, 3, 4].map((i) => `<i class="${i === onb.step ? 'on' : ''}"></i>`).join('')}</div>`;
     if (onb.step === 0) return `<div class="onb page">
-      <div class="hero-mark">${LOGO}</div>
+      <div class="onb-stage"><div class="hero-mark">${LOGO}</div><span class="orb" style="width:84px;height:84px;left:150px;top:6px"></span><span class="orb teal" style="width:38px;height:38px;left:118px;top:96px"></span><span class="orb coral" style="width:26px;height:26px;left:250px;top:70px"></span></div>
       <h1>Your semester, <em>in order</em>.</h1>
       <p class="muted">Routine, attendance marks under the syllabus rule (90% → 10/10), class tests and lab tests, the full EEE syllabus, faculty directory and lab-report covers — for every semester from 1-1 to 4-2.</p>
       ${dots}<button class="btn primary block" data-act="onb-next">Get started</button>
@@ -441,42 +446,79 @@
   }
 
   /* ---------------- Today ---------------- */
+  // What is running now / next — drives the 3D hero card
+  function nowNext(sem = S(), t = now()) {
+    const todays = instancesOn(t, sem).filter((x) => !sem.offDays.includes(x.iso) && statusOf(x, sem) !== 'C');
+    const cur = todays.find((i) => t >= i.start && t < i.end);
+    const nxt = todays.find((i) => i.start > t);
+    if (cur || nxt) return { cur, nxt };
+    for (let d = 1; d <= 9; d++) { const l = instancesOn(addDays(t, d), sem).filter((x) => !sem.offDays.includes(x.iso)); if (l.length) return { cur: null, nxt: l[0], later: true }; }
+    return { cur: null, nxt: null };
+  }
+  const durTxt = (ms) => { const m = Math.max(0, Math.round(ms / 60000)); if (m < 60) return [m, 'min']; const h = Math.floor(m / 60), r = m % 60; return h >= 24 ? [Math.round(h / 24), Math.round(h / 24) === 1 ? 'day' : 'days'] : [`${h}<small style="font-size:15px">h</small>${r ? ` ${r}<small style="font-size:15px">m</small>` : ''}`, '']; };
+  // Past classes in the last 14 days with no mark → ask the student instead of guessing
+  function needsTick(sem = S(), t = now()) {
+    const out = [];
+    for (let d = 0; d <= 14; d++) {
+      const date = addDays(t, -d);
+      for (const i of instancesOn(date, sem)) if (i.end <= t && !sem.offDays.includes(i.iso) && !sem.records[i.key]) out.push(i);
+    }
+    return out.sort((a, b) => b.start - a.start);
+  }
   function viewToday() {
     const sem = S(), t = now();
     const todays = instancesOn(t, sem);
-    let nextDay = null, nextList = [];
-    for (let i = 1; i <= 7; i++) { const d = addDays(t, i); const l = instancesOn(d, sem).filter((x) => !sem.offDays.includes(x.iso)); if (l.length) { nextDay = d; nextList = l; break; } }
     const isOff = sem.offDays.includes(iso(t));
     const tests = upcomingTests(sem).slice(0, 4);
     const codes = scheduledCourses(sem);
-    const risky = codes.map((c) => ({ c, s: stats(c, sem) })).filter((x) => x.s.Ae > 0 && x.s.left90 <= 1).sort((a, b) => a.s.left90 - b.s.left90);
-    const totalA = codes.reduce((a, c) => a + stats(c, sem).Ae, 0);
-    const avg = codes.length ? codes.reduce((a, c) => a + stats(c, sem).pct, 0) / codes.length : 100;
-    const doneToday = todays.filter((i) => i.end <= t).length;
+    const all = codes.map((c) => ({ c, s: stats(c, sem) }));
+    const risky = all.filter((x) => x.s.Ae > 0 && x.s.left90 <= 1).sort((a, b) => a.s.left90 - b.s.left90);
+    const totalA = all.reduce((a, x) => a + x.s.Ae, 0);
+    const avgMarks = all.length ? all.reduce((a, x) => a + x.s.marks, 0) / all.length : 10;
     const greeting = t.getHours() < 12 ? 'Good morning' : t.getHours() < 17 ? 'Good afternoon' : 'Good evening';
     const first = (state.profile.name || (cloudUser && cloudUser.name) || '').trim().split(/\s+/)[0];
     const tr = trackerState();
     const nt = tests[0];
+    const { cur, nxt, later } = nowNext(sem, t);
+    const focus = cur || nxt;
+    let nowCard = '';
+    if (focus) {
+      const c = courseInfo(focus.code), tch = teachersOf(focus.slot.teacher).map((x) => plainName(x.name)).join(', ');
+      const [v, u] = cur ? durTxt(cur.end - t) : durTxt(focus.start - t);
+      const prog = cur ? Math.round(((t - cur.start) / (cur.end - cur.start)) * 100) : 0;
+      const when = later ? `${fmtD(focus.date)} · ${fmt12(slotStart(focus.slot))}` : `${fmt12(slotStart(focus.slot))} – ${fmt12(slotEnd(focus.slot))}`;
+      nowCard = `<div class="now-card" data-act="inst" data-day="${focus.day}" data-id="${focus.slot.id}" data-iso="${focus.iso}">
+        <div style="min-width:0"><div class="lbl">${cur ? 'Happening now' : later ? 'Next class' : 'Up next'}</div>
+          <div class="code">${esc(focus.code)}${focus.slot.span > 1 ? ' · Lab' : ''}${ctAt(focus) ? ` · CT-${ctAt(focus).num}` : ''}${labAt(focus) ? ` · ${esc(labLabel(labAt(focus)))}` : ''}</div>
+          <div class="ttl">${esc(c.title)}</div>
+          <div class="meta">${when}${focus.slot.room ? ` · ${esc(focus.slot.room)}` : ''}${tch ? ` · ${esc(tch)}` : ''}</div>
+          ${cur ? `<div class="progress-line"><i style="width:${prog}%"></i></div>` : ''}</div>
+        <div class="cd"><b>${v}</b><span>${cur ? `${u ? u + ' ' : ''}left` : `${u ? u + ' ' : ''}to go`}</span></div></div>`;
+    } else nowCard = `<div class="now-card" style="cursor:default"><div><div class="lbl">All clear</div><div class="ttl">No classes in the next few days</div><div class="meta">Enjoy the break.</div></div></div>`;
+    const ticks = needsTick(sem, t);
+    const qa = [['routine', 'calendar', 'Routine', '#3d4ee0'], ['cover', 'cover', 'Lab cover', '#e2572b'], ['labs', 'table', 'Lab data', '#0fb59f'], ['faculty', 'users', 'Faculty', '#7c5cff']];
     return `<div class="stagger">
-      <section class="hero" style="--i:0">
-        <div class="row"><span class="muted small">${fmtD(t)} · ${esc(weekLabel(sem))}</span><span class="sp"></span>
+      <section class="hero3d tilt" style="--i:0" id="hero">
+        <span class="orb" style="width:120px;height:120px;right:-34px;top:-36px"></span><span class="orb teal" style="width:46px;height:46px;right:84px;top:58px"></span>
+        <div class="row lift"><span class="small">${fmtD(t)} · ${esc(weekLabel(sem))}</span><span class="sp"></span>
           <button class="track-pill ${tr.cls}" data-act="go" data-to="settings"><span class="d"></span>${tr.label}</button></div>
-        <h1>${greeting}${first ? `, ${esc(first)}` : ''}</h1>
-        <div class="muted small">${todays.length ? (isOff ? 'Marked as a holiday — no classes counted today.' : `${todays.length} class${todays.length > 1 ? 'es' : ''} today · ${doneToday} done`) : dayKeyOfDate(t) ? 'No classes today.' : 'Weekend (Thu–Fri).'}</div>
-        <div class="stats">
-          <div class="stat"><b>${Math.round(avg)}%</b><span>avg attendance</span></div>
-          <div class="stat"><b>${totalA}</b><span>absences</span></div>
-          <div class="stat"><b>${nt ? (daysUntil(nt.date) === 0 ? 'Today' : `${daysUntil(nt.date)}d`) : '–'}</b><span>${nt ? `to ${esc(nt.code)} ${nt.kind === 'ct' ? `CT-${nt.num}` : 'lab test'}` : 'no test planned'}</span></div>
-        </div>
+        <h1 class="lift">${greeting}${first ? `, ${esc(first)}` : ''}</h1>
+        <div class="small lift">${todays.length ? (isOff ? 'Today is marked as a holiday.' : `${todays.length} class${todays.length > 1 ? 'es' : ''} today · ${todays.filter((i) => i.end <= t).length} done`) : dayKeyOfDate(t) ? 'No classes today.' : 'Weekend — Thursday & Friday.'}</div>
+        ${nowCard}
+        <div class="hstats"><div class="hstat"><b>${totalA}</b><span>absences</span></div><div class="hstat"><b>${avgMarks.toFixed(avgMarks % 1 ? 1 : 0)}<small style="font-size:12px;opacity:.7">/10</small></b><span>attendance marks</span></div>
+          <div class="hstat"><b>${nt ? (daysUntil(nt.date) === 0 ? 'Today' : `${daysUntil(nt.date)}d`) : '–'}</b><span>${nt ? `to ${esc(nt.code)} ${nt.kind === 'ct' ? `CT-${nt.num}` : 'lab test'}` : 'no test planned'}</span></div></div>
       </section>
-      ${weekOf(t, sem) > sem.weeks ? `<div class="card row" style="--i:1;margin-top:12px"><span class="tile" style="all:unset"><span class="ti" style="width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)">${ic('cap', '')}</span></span><div class="sp"><b>${esc(sem.label)} is finished</b><div class="small muted">Start ${nextLevel(sem.level)} — this semester stays saved.</div></div><button class="btn primary sm" data-act="new-sem" data-v="${nextLevel(sem.level)}">Start ${nextLevel(sem.level)}</button></div>` : ''}
-      ${risky.length ? `<div class="note warn" style="--i:1;margin-top:12px">${ic('alert')} ${risky.map((r) => `<b>${esc(r.c)}</b> ${r.s.left90 < 0 ? `is below 90% (${r.s.finalMarks}/10 max now)` : r.s.left90 === 0 ? 'has <b>no</b> absences left for 10/10' : 'has only 1 absence left for 10/10'}`).join(' · ')}</div>` : ''}
-      <h2 class="sec" style="--i:2">Today${dayKeyOfDate(t) && todays.length ? `<span class="sp"></span><button class="btn sm" data-act="toggle-off" data-iso="${iso(t)}">${isOff ? 'Undo holiday' : 'Mark holiday'}</button>` : ''}</h2>
-      ${todays.length ? `<div class="timeline">${todays.map((i, n) => classCard(i, n + 3, t)).join('')}</div>` : `<div class="card empty" style="--i:3"><div class="big">${ic('coffee', '')}</div><div>No classes scheduled today.</div></div>`}
-      ${tests.length ? `<h2 class="sec" style="--i:6">Upcoming tests<span class="sp"></span><button class="btn sm" data-act="go" data-to="ct">All tests</button></h2>${tests.map((c, n) => testCard(c, n + 7)).join('')}` : ''}
-      ${nextDay ? `<h2 class="sec" style="--i:9">Next class day · ${fmtD(nextDay)}</h2>
-        <div class="card" style="--i:10;padding:4px 16px">${nextList.map((i) => { const c = courseInfo(i.code); const ct = ctAt(i), lt = labAt(i); return `<div class="nrow" style="--cc:${colorOf(i.code)}"><span class="tm">${fmt12(slotStart(i.slot))}</span><span class="bar-c"></span><span class="mid"><b class="mono">${esc(i.code)}</b>${ct ? ` <span class="tag ct">CT-${ct.num}</span>` : ''}${lt ? ` <span class="tag ct">${esc(labLabel(lt))}</span>` : ''}<span class="tt">${esc(c.title)}</span></span><span class="rm">${esc(i.slot.room || '')}</span></div>`; }).join('')}</div>` : ''}
-      ${courseSummary(sem, 11)}
+      <div class="qa" style="--i:1">${qa.map(([to, icn, l, col]) => `<button data-act="go" data-to="${to}" style="--q:${col}"><span class="qi">${ic(icn, '')}</span>${l}</button>`).join('')}</div>
+      ${weekOf(t, sem) > sem.weeks ? `<div class="card row" style="--i:2;margin-top:14px"><div class="sp"><b>${esc(sem.label)} is finished</b><div class="small muted">Start ${nextLevel(sem.level)} — this semester stays saved.</div></div><button class="btn primary sm" data-act="new-sem" data-v="${nextLevel(sem.level)}">Start ${nextLevel(sem.level)}</button></div>` : ''}
+      ${risky.length ? `<div class="note warn" style="--i:2;margin-top:14px">${ic('alert')} ${risky.map((r) => `<b>${esc(r.c)}</b> ${r.s.left90 < 0 ? `is below 90% (${r.s.finalMarks}/10 max now)` : r.s.left90 === 0 ? 'has <b>no</b> absences left for 10/10' : 'has only 1 absence left for 10/10'}`).join(' · ')}</div>` : ''}
+      ${ticks.length ? `<h2 class="sec" style="--i:3">Did you attend?<span class="sp"></span><span class="small faint" style="text-transform:none;letter-spacing:0">${ticks.length} unmarked</span></h2>
+        <div class="card" style="--i:4;padding:4px 16px">${ticks.slice(0, 5).map((i) => `<div class="tickq" style="--cc:${colorOf(i.code)}"><div style="min-width:0"><b class="mono" style="color:${colorOf(i.code)}">${esc(i.code)}</b> <span class="small muted">${fmtD(i.date)} · ${fmt12(slotStart(i.slot))}</span><div class="small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(courseInfo(i.code).title)}</div></div>
+          <div class="mini"><button class="p" data-act="mark" data-k="${i.key}" data-s="P" aria-label="Present">${ic('check', '')}</button><button class="a" data-act="mark" data-k="${i.key}" data-s="A" aria-label="Absent">${ic('x', '')}</button><button data-act="mark" data-k="${i.key}" data-s="C" aria-label="Not held" style="font-size:11px;font-weight:700;color:var(--muted)">Off</button></div></div>`).join('')}
+          ${ticks.length > 5 ? `<p class="small faint" style="margin:6px 0 10px">+${ticks.length - 5} more — counted as ${esc(state.settings.unmarkedAs)} until you tick them.</p>` : ''}</div>` : ''}
+      <h2 class="sec" style="--i:5">Today's classes${dayKeyOfDate(t) && todays.length ? `<span class="sp"></span><button class="btn sm" data-act="toggle-off" data-iso="${iso(t)}">${isOff ? 'Undo holiday' : 'Mark holiday'}</button>` : ''}</h2>
+      ${todays.length ? `<div class="timeline">${todays.map((i, n) => classCard(i, n + 6, t)).join('')}</div>` : `<div class="card empty" style="--i:6"><div class="big">${ic('coffee', '')}</div><div>No classes scheduled today.</div><button class="btn sm" style="margin-top:12px" data-act="go" data-to="routine">See the week</button></div>`}
+      ${tests.length ? `<h2 class="sec" style="--i:9">Upcoming tests<span class="sp"></span><button class="btn sm" data-act="go" data-to="ct">All tests</button></h2>${tests.map((c, n) => testCard(c, n + 10)).join('')}` : ''}
+      ${courseSummary(sem, 13)}
     </div>`;
   }
   /** Course code → full name list, so nobody has to remember what "EEE 2213" means */
@@ -484,9 +526,10 @@
     const list = scheduledCourses(sem).length ? scheduledCourses(sem) : SY.plan[sem.level] || [];
     if (!list.length) return '';
     const th = list.filter((c) => !courseInfo(c, sem).sessional).length;
-    return `<h2 class="sec" style="--i:${n}">${esc(sem.level)} courses<span class="sp"></span><span class="small faint" style="text-transform:none;letter-spacing:0">${th} theory · ${list.length - th} sessional</span></h2>
+    return `<h2 class="sec" style="--i:${n}">${esc(sem.level)} courses<span class="sp"></span><button class="btn sm" data-act="go" data-to="syllabus">All 8 semesters</button></h2>
       <div class="card clist" style="--i:${n + 1};padding:0">${list.map((c) => { const ci = courseInfo(c, sem); const tch = courseTeachers(c, sem).map((x) => plainName(x.name)).join(', ');
-        return `<button class="ci" style="--cc:${colorOf(c, sem)}" data-act="go" data-to="course" data-arg="${esc(c)}"><span class="bar-c"></span><span class="cc">${esc(c)}</span><span><div class="ct">${esc(ci.title)}</div><div class="cs">${ci.credits ? `${esc(ci.credits)} cr · ` : ''}${ci.sessional ? 'Sessional' : 'Theory'}${tch ? ` · ${esc(tch)}` : ''}</div></span>${ic('chev')}</button>`; }).join('')}</div>`;
+        return `<button class="ci" style="--cc:${colorOf(c, sem)}" data-act="go" data-to="course" data-arg="${esc(c)}"><span class="bar-c"></span><span class="cc">${esc(c)}</span><span><div class="ct">${esc(ci.title)}</div><div class="cs">${ci.credits ? `${esc(ci.credits)} cr · ` : ''}${ci.sessional ? 'Sessional' : 'Theory'}${tch ? ` · ${esc(tch)}` : ''}</div></span>${ic('chev')}</button>`; }).join('')}</div>
+      <p class="small faint" style="margin:8px 4px 0">${th} theory · ${list.length - th} sessional · tap a course for attendance, tests and teachers</p>`;
   }
   function classCard(i, n, t) {
     const sem = S(), c = courseInfo(i.code), s = statusOf(i, sem), rec = sem.records[i.key];
@@ -509,19 +552,57 @@
     return `<div class="cls-actions">
       <button class="pa p ${s === 'P' ? 'on' : ''}" data-act="mark" data-k="${i.key}" data-s="P">${check}Present</button>
       <button class="pa a ${s === 'A' ? 'on' : ''}" data-act="mark" data-k="${i.key}" data-s="A">${x}Absent</button>
-      <button class="pa c ${s === 'C' ? 'on' : ''}" data-act="mark" data-k="${i.key}" data-s="C" title="Class not held">Off</button>
-    </div>${rec ? `<div class="small faint" style="margin-top:7px;display:flex;align-items:center;gap:5px">${rec.src === 'gps' ? `${ic('locate')} Auto-marked by location` : `${ic('check')} Marked manually`}</div>` : ''}`;
+      <button class="pa c ${s === 'C' ? 'on' : ''}" data-act="mark" data-k="${i.key}" data-s="C" title="Class not held">Not held</button>
+    </div>${rec ? `<div class="small faint" style="margin-top:7px;display:flex;align-items:center;gap:5px">${rec.src === 'gps' ? `${ic('locate')} Auto-marked by location — tap to change` : `${ic('check')} Marked by you`}</div>` : ''}`;
   }
   const daysUntil = (d) => Math.max(0, Math.round((startOfDay(d) - startOfDay(now())) / DAY_MS));
 
   /* ---------------- Routine ---------------- */
+  const BREAKS = [[3, 'Break · 10:30 – 10:50'], [6, 'Lunch · 1:20 – 2:30']];
   function viewRoutine() {
     const sem = S(), t = now();
     const curW = Math.min(Math.max(weekOf(t, sem), 1), sem.weeks);
     if (ui.routineWeek == null) ui.routineWeek = curW;
-    const w = ui.routineWeek, tmpl = ui.routineMode === 'template';
+    const mode = ui.routineMode || 'day';
+    const w = ui.routineWeek;
+    const segs = `<div class="seg" style="margin-bottom:14px">${[['day', 'Day by day'], ['week', 'Week grid'], ['template', 'Edit']].map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-act="rmode" data-v="${k}">${l}</button>`).join('')}</div>`;
+    const wStart = dateFor(w, 'sat', sem), wEnd = dateFor(w, 'wed', sem);
+    const wnav = `<div class="week-nav"><button class="icon-btn" data-act="rweek" data-d="-1" aria-label="Previous week">${ic('back', '')}</button>
+        <div class="lbl">Week ${w}${w === weekOf(t, sem) ? ' <span class="tag good">this week</span>' : ''}<small>${fmtD(wStart)} – ${fmtD(wEnd)}</small></div>
+        <button class="icon-btn" data-act="rweek" data-d="1" aria-label="Next week">${ic('chev', '')}</button></div>`;
+    const head = `<h1 class="page-title">Routine</h1><p class="page-sub">${esc(sem.label)}${sem.section ? ` · Section ${esc(sem.section)}` : ''} · 8:00 AM – 5:00 PM · Sat – Wed</p>${segs}`;
+    if (mode === 'day') {
+      const todayKey = dayKeyOfDate(t);
+      if (!ui.rday || !R.days.find((d) => d.key === ui.rday)) {
+        // default: today if it has classes left, else the next class day
+        let k = todayKey && w === weekOf(t, sem) ? todayKey : 'sat';
+        if (w === weekOf(t, sem) && (!todayKey || !instancesOn(t, sem).some((i) => i.end > t))) { const n = nowNext(sem, t).nxt; if (n && n.week === w) k = n.day; }
+        ui.rday = k;
+      }
+      const days = R.days.map((d) => { const date = dateFor(w, d.key, sem); return { d, date, list: sem.routine[d.key].slice().sort((a, b) => a.p - b.p).map((s) => mkInst(sem, date, w, d.key, s)), off: sem.offDays.includes(iso(date)) }; });
+      const pick = `<div class="daypick">${days.map(({ d, date, list }) => `<button class="${ui.rday === d.key ? 'on' : ''} ${iso(date) === iso(t) ? 'today' : ''}" data-act="rday" data-v="${d.key}"><b>${d.short}</b><span>${date.getDate()} ${MONTHS[date.getMonth()]}</span><i>${list.slice(0, 5).map(() => '<em></em>').join('')}</i></button>`).join('')}</div>`;
+      const cards = days.map(({ d, date, list, off }) => {
+        let rows = '', lastP = 0;
+        for (const i of list) {
+          for (const [bp, bl] of BREAKS) if (lastP && lastP <= bp && i.slot.p > bp) rows += `<div class="brk">${bl}</div>`;
+          const s = statusOf(i, sem), ct = ctAt(i), lt = labAt(i), c = courseInfo(i.code);
+          const tch = teachersOf(i.slot.teacher).map((x) => plainName(x.name)).join(', ');
+          const isNow = t >= i.start && t < i.end, past = i.end <= t;
+          rows += `<button class="slotrow ${isNow ? 'now' : ''} ${past ? 'past' : ''} ${i.slot.span > 1 ? 'lab' : ''}" style="--cc:${colorOf(i.code)}" data-act="inst" data-day="${d.key}" data-id="${i.slot.id}" data-iso="${i.iso}">
+            <span class="tm">${fmt12(slotStart(i.slot))}<small>${fmt12(slotEnd(i.slot))}</small></span>
+            <span class="bd"><b>${esc(i.code)}</b>${i.slot.span > 1 ? ' <span class="tag lab">Lab</span>' : ''}${ct ? ` <span class="tag ct">CT-${ct.num}</span>` : ''}${lt ? ` <span class="tag ct">${esc(labLabel(lt))}</span>` : ''}<span class="t">${esc(c.title)}</span><span class="m">${esc([i.slot.room, tch].filter(Boolean).join(' · ') || 'Room / teacher not set')}</span></span>
+            ${off ? '<span class="tag">off</span>' : `<span class="st-dot ${s || (past ? 'U' : 'F')}">${s === 'P' ? '✓' : s === 'A' ? '✕' : s === 'C' ? '–' : ''}</span>`}</button>`;
+          lastP = i.slot.p + i.slot.span - 1;
+        }
+        return `<section class="daycard" data-day="${d.key}"><div class="dh"><h3>${d.name}</h3><small>${fmtD(date)}${iso(date) === iso(t) ? ' · today' : ''}</small><span class="sp"></span>${list.length ? `<button class="btn sm ghost" data-act="day-menu" data-iso="${iso(date)}">${off ? 'Holiday' : '···'}</button>` : ''}</div>
+          ${list.length ? rows : `<div class="empty" style="padding:26px 6px"><div class="big">${ic('coffee', '')}</div>No classes</div>`}</section>`;
+      }).join('');
+      return `${head}${wnav}${pick}<div class="rail" id="rail">${cards}</div>
+        <p class="small faint" style="text-align:center;margin:-6px 0 0">Swipe between days · tap a class to mark attendance or add a CT / lab test</p>`;
+    }
+    const tmpl = mode === 'template';
     const headers = R.periods.map((p) => `<div class="rh"><b>${p.n}</b>${fmt12(p.start).replace(' ', '')}</div>`);
-    const head = ['<div class="rh" style="left:0;z-index:3;position:sticky;background:var(--card-solid)"></div>', headers[0], headers[1], headers[2], '<div class="rh"></div>', headers[3], headers[4], headers[5], '<div class="rh"></div>', headers[6], headers[7], headers[8]].join('');
+    const ghead = ['<div class="rh" style="left:0;z-index:3;position:sticky;background:var(--surface)"></div>', headers[0], headers[1], headers[2], '<div class="rh"></div>', headers[3], headers[4], headers[5], '<div class="rh"></div>', headers[6], headers[7], headers[8]].join('');
     let cellsHtml = '', k = 0;
     for (const d of R.days) {
       const date = dateFor(w, d.key, sem);
@@ -531,11 +612,9 @@
       const slots = sem.routine[d.key];
       const covered = new Set();
       for (const s of slots) for (let p = s.p; p < s.p + s.span; p++) covered.add(p);
-      const col = (p) => p + 1 + (p > 3 ? 1 : 0) + (p > 6 ? 1 : 0); // grid column
+      const col = (p) => p + 1 + (p > 3 ? 1 : 0) + (p > 6 ? 1 : 0);
       const row = dayIdx(d.key) + 2;
       for (const s of slots) {
-        let span = s.span;
-        // grid columns: account for break gaps inside a span
         const c0 = col(s.p), c1 = col(s.p + s.span - 1) + 1;
         const inst = mkInst(sem, date, w, d.key, s);
         const st = tmpl ? null : statusOf(inst, sem);
@@ -547,22 +626,60 @@
             ${!tmpl && st !== 'OFF' ? `<span class="st ${st || (inst.end <= t ? 'U' : '')}">${st === 'P' ? '✓' : st === 'A' ? '✕' : st === 'C' ? '–' : ''}</span>` : ''}
             ${ct ? `<span class="tag ct ctb">CT-${ct.num}</span>` : ''}${lt ? `<span class="tag ct ctb">${esc(labLabel(lt))}</span>` : ''}
           </button></div>`;
-        void span;
       }
       for (let p = 1; p <= 9; p++) if (!covered.has(p)) cellsHtml += `<div class="rcell add ${tmpl ? '' : 'off'}" style="grid-row:${row};grid-column:${col(p)}" ${tmpl ? `data-act="add-slot" data-day="${d.key}" data-p="${p}"` : ''}>${tmpl ? '+' : ''}</div>`;
       cellsHtml += `<div class="rgap" style="grid-row:${row};grid-column:5"></div><div class="rgap" style="grid-row:${row};grid-column:9"></div>`;
     }
-    const wStart = dateFor(w, 'sat', sem), wEnd = dateFor(w, 'wed', sem);
-    return `<h1 class="page-title">Routine</h1><p class="page-sub">${esc(sem.label)} · 8:00 AM – 5:00 PM · Sat – Wed</p>
-      <div class="seg" style="margin-bottom:12px"><button class="${!tmpl ? 'on' : ''}" data-act="rmode" data-v="week">This week</button><button class="${tmpl ? 'on' : ''}" data-act="rmode" data-v="template">Edit routine</button></div>
-      ${tmpl ? `<div class="note" style="margin-bottom:12px">Tap <b>+</b> on any box to put a course there. Tap a course to edit, change length (labs = 3 periods) or remove. This routine repeats for all ${sem.weeks} weeks.</div>` : `
-      <div class="week-nav"><button class="icon-btn" data-act="rweek" data-d="-1" aria-label="Previous week"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
-        <div class="lbl">Week ${w}${w === curW && weekOf(t, sem) === w ? ' <span class="tag good">running</span>' : ''}<small>${fmtD(wStart)} – ${fmtD(wEnd)}</small></div>
-        <button class="icon-btn" data-act="rweek" data-d="1" aria-label="Next week"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>`}
-      <div class="grid-scroll"><div class="rgrid">${head}${cellsHtml}</div></div>
-      <div class="row wrap small muted" style="margin-top:10px;gap:14px">${tmpl ? '<span>Break 10:30–10:50 · Lunch 1:20–2:30 (striped columns)</span>' : '<span><span class="legend st P">✓</span> present</span><span><span class="legend st A">✕</span> absent</span><span>Tap a class to mark it or add a CT / lab test · tap a day to mark a holiday</span>'}</div>
+    return `${head}
+      ${tmpl ? `<div class="note" style="margin-bottom:12px">Tap <b>+</b> on any box to put a course there. Tap a course to edit, change length (labs = 3 periods) or remove. This routine repeats for all ${sem.weeks} weeks.</div>` : wnav}
+      <div class="grid-scroll"><div class="rgrid">${ghead}${cellsHtml}</div></div>
+      <div class="row wrap small muted" style="margin-top:10px;gap:14px">${tmpl ? '<span>Break 10:30–10:50 · Lunch 1:20–2:30 (striped columns)</span>' : '<span><span class="legend st P">✓</span> present</span><span><span class="legend st A">✕</span> absent</span><span>Tap a class to mark it · tap a day to mark a holiday</span>'}</div>
       ${tmpl ? `<div class="row wrap" style="margin-top:16px"><button class="btn" data-act="share-routine">${ic('link')} Share with section</button><button class="btn" data-act="import-preset">${ic('download')} Import routine</button><button class="btn" data-act="add-custom-course">${ic('plus')} Custom course</button><button class="btn danger" data-act="clear-routine">Clear routine</button></div>` : ''}`;
   }
+  // Coverflow: rotate side day cards in 3D as the rail scrolls
+  function initRail() {
+    const rail = $('#rail'); if (!rail) return;
+    let raf = 0;
+    const upd = () => {
+      raf = 0;
+      const rc = rail.getBoundingClientRect(), cx = rc.left + rc.width / 2;
+      let best = null, bd = 1e9;
+      rail.querySelectorAll('.daycard').forEach((c) => {
+        const r = c.getBoundingClientRect(); const o = (r.left + r.width / 2 - cx) / r.width; const a = Math.max(-1.4, Math.min(1.4, o)), aa = Math.min(Math.abs(a), 1);
+        c.style.setProperty('--ry', `${(-a * 24).toFixed(2)}deg`); c.style.setProperty('--tz', `${(-aa * 70).toFixed(1)}px`); c.style.setProperty('--sc', (1 - aa * 0.05).toFixed(3)); c.style.setProperty('--op', (1 - aa * 0.4).toFixed(3));
+        if (Math.abs(o) < bd) { bd = Math.abs(o); best = c; }
+      });
+      if (best && best.dataset.day !== ui.rday) { ui.rday = best.dataset.day; $$('.daypick button').forEach((b) => b.classList.toggle('on', b.dataset.v === ui.rday)); }
+    };
+    rail.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(upd); }, { passive: true });
+    const target = rail.querySelector(`.daycard[data-day="${ui.rday}"]`);
+    if (target) rail.scrollLeft = target.offsetLeft - (rail.clientWidth - target.offsetWidth) / 2;
+    upd();
+  }
+  function railTo(day) {
+    const rail = $('#rail'), target = rail && rail.querySelector(`.daycard[data-day="${day}"]`); if (!target) return;
+    rail.scrollTo({ left: target.offsetLeft - (rail.clientWidth - target.offsetWidth) / 2, behavior: 'smooth' });
+  }
+  // Pointer tilt for .tilt elements + phone gyro for the hero
+  function initTilt() {
+    $$('.tilt').forEach((el) => {
+      if (el._tilt) return; el._tilt = 1;
+      const set = (x, y) => { el.style.setProperty('--ry', `${(x * 12).toFixed(2)}deg`); el.style.setProperty('--rx', `${(-y * 10).toFixed(2)}deg`); };
+      el.addEventListener('pointermove', (e) => { const r = el.getBoundingClientRect(); el.classList.add('tilting'); set((e.clientX - r.left) / r.width - 0.5, (e.clientY - r.top) / r.height - 0.5); });
+      el.addEventListener('pointerleave', () => { el.classList.remove('tilting'); set(0, 0); });
+      el.addEventListener('pointerup', () => { el.classList.remove('tilting'); set(0, 0); });
+    });
+  }
+  let gyroRaf = 0, gyro = null;
+  window.addEventListener('deviceorientation', (e) => {
+    if (e.gamma == null) return; gyro = e;
+    if (gyroRaf) return;
+    gyroRaf = requestAnimationFrame(() => {
+      gyroRaf = 0; const h = $('#hero'); if (!h || h.classList.contains('tilting')) return;
+      const g = Math.max(-25, Math.min(25, gyro.gamma)), b = Math.max(-25, Math.min(25, gyro.beta - 45));
+      h.style.setProperty('--ry', `${(g * 0.3).toFixed(2)}deg`); h.style.setProperty('--rx', `${(-b * 0.22).toFixed(2)}deg`);
+    });
+  }, { passive: true });
   function coursePickerOptions(sem, selected) {
     const opt = (c) => `<option value="${esc(c)}" ${c === selected ? 'selected' : ''}>${esc(c)} — ${esc(courseInfo(c, sem).title)}</option>`;
     const plan = SY.plan[sem.level] || [], used = new Set(plan), groups = [];
@@ -611,20 +728,30 @@
   function viewAttendance() {
     const sem = S(), codes = scheduledCourses(sem);
     const theory = codes.filter((c) => !courseInfo(c).sessional), lab = codes.filter((c) => courseInfo(c).sessional);
+    const all = codes.map((c) => stats(c, sem));
+    const avgM = all.length ? all.reduce((a, s) => a + s.marks, 0) / all.length : 10;
+    const P = all.reduce((a, s) => a + s.Pe, 0), A = all.reduce((a, s) => a + s.Ae, 0), held = P + A;
+    const nowPct = held ? (P / held) * 100 : 100;
+    const gcol = toneFor(Math.round(avgM));
     const card = (c, n) => {
       const st = stats(c, sem), col = toneFor(st.marks);
       return `<div class="card att-card" style="--i:${n}" data-act="go" data-to="course" data-arg="${esc(c)}">
-        ${ring(st.pct, col, `${Math.round(st.pct)}%`, `${st.total - st.Ae}/${st.total}`)}
-        <div><div class="row"><b class="mono" style="color:${colorOf(c)}">${esc(c)}</b><span class="sp"></span><span class="marks" style="color:${col}">${st.marks}<small>/10</small></span></div>
-          <div class="small" style="margin:2px 0 8px;font-weight:700">${esc(shortTitle(courseInfo(c).title))}</div>
-          <div class="bar" style="--bc:${col}"><i data-v="${st.total ? ((st.held) / st.total) * 100 : 0}"></i></div>
-          <div class="row small muted" style="margin-top:6px"><span><b style="color:var(--bad)">${st.Ae}</b> absent</span><span>·</span><span>${st.left90 >= 0 ? `<b>${st.left90}</b> more allowed for 10/10` : `<b style="color:var(--bad)">${-st.left90}</b> over the 90% line`}</span>${st.U && state.settings.unmarkedAs === 'ignore' ? `<span class="tag warn">${st.U} unmarked</span>` : ''}</div>
+        ${ring(st.pctNow, col, `${Math.round(st.pctNow)}%`, st.Pe + st.Ae ? `${st.Pe}/${st.Pe + st.Ae}` : 'none yet')}
+        <div style="min-width:0"><div class="row"><b class="mono" style="color:${colorOf(c)}">${esc(c)}</b><span class="sp"></span><span class="marks" style="color:${col}">${st.marks}<small>/10</small></span></div>
+          <div class="small" style="margin:2px 0 8px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(shortTitle(courseInfo(c).title))}</div>
+          <div class="bar" style="--bc:${st.left90 < 0 ? 'var(--bad)' : st.left90 <= 1 ? 'var(--warn)' : 'var(--good)'}"><i data-v="${st.allow90 ? Math.min(100, (st.Ae / st.allow90) * 100) : st.Ae ? 100 : 0}"></i></div>
+          <div class="row small muted" style="margin-top:6px;flex-wrap:wrap;gap:4px 8px"><span><b style="color:var(--bad)">${st.Ae}</b> absent of ${st.allow90} allowed</span>${st.U ? `<span class="tag warn">${st.U} unmarked</span>` : ''}</div>
         </div></div>`;
     };
-    const t = codes.length;
-    return `<h1 class="page-title">Attendance</h1><p class="page-sub">Marks out of 10 per course, calculated with RUET syllabus §14.2 over ${sem.weeks} weeks.</p>
-      ${t ? `<div class="stagger">${theory.length ? `<h2 class="sec" style="--i:0">Theory</h2><div class="grid2">${theory.map((c, i) => card(c, i + 1)).join('')}</div>` : ''}
-      ${lab.length ? `<h2 class="sec" style="--i:6">Sessional / Lab</h2><div class="grid2">${lab.map((c, i) => card(c, i + 7)).join('')}</div>` : ''}</div>` : `<div class="card empty"><div class="big">${ic('calendar', '')}</div><div>No classes in your routine yet.</div><button class="btn primary" style="margin-top:12px" data-act="go-template">Build routine</button></div>`}
+    return `<h1 class="page-title">Attendance</h1><p class="page-sub">RUET syllabus §14.2 · ${sem.weeks}-week semester · marks out of 10 per course</p>
+      ${codes.length ? `<div class="stagger">
+      <div class="card att-sum" style="--i:0"><div class="gauge" style="--gc:${gcol};--gv:${Math.round(nowPct)}"><div><b>${Math.round(nowPct)}%</b><small>so far</small></div></div>
+        <div><div class="eyebrow">Semester at a glance</div><div style="font:650 22px/1.2 var(--serif);margin:4px 0 6px">${avgM.toFixed(1)}<span class="muted" style="font:500 13px var(--sans)"> / 10 average marks</span></div>
+          <div class="small muted">${P} present · <b style="color:var(--bad)">${A} absent</b> · ${held} classes held so far</div>
+          <div class="small faint" style="margin-top:6px">Ring = attendance so far. Marks assume you attend every remaining class.</div></div></div>
+      ${theory.length ? `<h2 class="sec" style="--i:1">Theory</h2><div class="grid2">${theory.map((c, i) => card(c, i + 2)).join('')}</div>` : ''}
+      ${lab.length ? `<h2 class="sec" style="--i:7">Sessional / Lab</h2><div class="grid2">${lab.map((c, i) => card(c, i + 8)).join('')}</div>` : ''}</div>`
+      : `<div class="card empty"><div class="big">${ic('calendar', '')}</div><div>No classes in your routine yet.</div><button class="btn primary" style="margin-top:12px" data-act="go-template">Build routine</button></div>`}
       ${rulesCard()}`;
   }
   function rulesCard(hitPct = null) {
@@ -870,23 +997,29 @@
   }
 
   /* ---------------- Syllabus ---------------- */
+  const theoryOf = (code) => { const c = SY.courses[code]; if (!c || !c.sessional) return null; const m = c.topics.map((t) => t.c).join(' ').match(/course\s+([A-Za-z]+\s*\d{4})/i); if (m) { const k = m[1].replace(/([A-Za-z]+)\s*(\d+)/, '$1 $2'); if (SY.courses[k]) return k; } const pair = code.replace(/(\d{3})(\d)$/, (x, a, b) => a + (Number(b) - 1)); return SY.courses[pair] && !SY.courses[pair].sessional ? pair : null; };
+  const LT = window.LAB_TEMPLATES || { byCourse: {} };
+  const labExps = (code) => LT.byCourse[code] || [];
   function viewSyllabus() {
     const sem = S();
     if (!ui.sylTab) ui.sylTab = sem.level;
-    const tabs = [...LEVELS, 'Electives'];
     const q = ui.sylQ.trim().toLowerCase();
     let codes;
     if (q) codes = Object.keys(SY.courses).filter((k) => { const c = SY.courses[k]; return (k + ' ' + c.title + ' ' + c.topics.map((t) => t.t + ' ' + t.c).join(' ')).toLowerCase().includes(q); });
     else codes = ui.sylTab === 'Electives' ? null : SY.plan[ui.sylTab] || [];
-    const card = (k, i) => { const c = SY.courses[k]; const prev = c.topics.map((t) => t.t || t.c).join(' · '); return `<div class="card course-card" style="--i:${i};--cc:${colorOf(k)}" data-act="go" data-to="syl" data-arg="${esc(k)}">
-      <div class="row"><span class="code">${esc(k)}</span><span class="sp"></span>${c.sessional ? '<span class="tag info">Sessional</span>' : '<span class="tag">Theory</span>'}<span class="tag">${esc(c.credits)} cr</span></div>
+    const card = (k, i) => { const c = SY.courses[k]; const th = theoryOf(k); const prev = c.sessional && th ? `Lab for ${th} · ${labExps(k).length ? `${labExps(k).length} experiments with data tables` : SY.courses[th].topics.map((t) => t.t).filter(Boolean).slice(0, 3).join(' · ')}` : c.topics.map((t) => t.t || t.c).join(' · ');
+      return `<div class="card course-card" style="--i:${i};--cc:${colorOf(k)}" data-act="go" data-to="syl" data-arg="${esc(k)}">
+      <div class="row"><span class="code">${esc(k)}</span><span class="sp"></span>${c.sessional ? '<span class="tag lab">Sessional</span>' : '<span class="tag">Theory</span>'}<span class="tag">${esc(c.credits)} cr</span></div>
       <div class="title">${hl(c.title, q)}</div><div class="preview">${hl(prev, q)}</div></div>`; };
+    const credits = (l) => l.reduce((a, k) => a + (Number(SY.courses[k] && SY.courses[k].credits) || 0), 0);
     let body;
-    if (codes) body = codes.length ? `<div class="grid2 stagger">${codes.map(card).join('')}</div>` : `<div class="card empty">Nothing matches “${esc(ui.sylQ)}”.</div>`;
+    if (codes) body = codes.length ? `${!q ? `<p class="small muted" style="margin:0 2px 10px">${esc(ui.sylTab)} · ${codes.length} courses · ${credits(codes)} credits${ui.sylTab === sem.level ? ' · your current semester' : ''}</p>` : ''}<div class="grid2 stagger">${codes.map(card).join('')}</div>` : `<div class="card empty">Nothing matches “${esc(ui.sylQ)}”.</div>`;
     else body = Object.entries(SY.electives).map(([g, list], gi) => `<h2 class="sec">${esc(g)}</h2><div class="grid2 stagger">${list.map((k, i) => card(k, i + gi)).join('')}</div>`).join('');
-    return `<button class="btn sm ghost" data-act="go" data-to="more" style="margin-top:6px;padding-left:4px">${ic('back')} More</button><h1 class="page-title">Syllabus</h1><p class="page-sub">RUET EEE · 2024 syllabus. Tap any course for its full outline.</p>
-      <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="in" id="sylQ" placeholder="Search course, code or topic (e.g. Laplace, FPGA)" value="${esc(ui.sylQ)}" autocomplete="off"></div>
-      ${q ? `<p class="small muted">${codes.length} result${codes.length === 1 ? '' : 's'}</p>` : `<div class="seg" style="margin-bottom:14px">${tabs.map((t) => `<button class="${ui.sylTab === t ? 'on' : ''}" data-act="syltab" data-v="${t}">${t}${t === sem.level ? ' •' : ''}</button>`).join('')}</div>`}
+    const total = Object.keys(SY.courses).length;
+    return `<button class="btn sm ghost" data-act="go" data-to="more" style="margin-top:6px;padding-left:4px">${ic('back')} More</button><h1 class="page-title">Syllabus</h1><p class="page-sub">RUET EEE 2024 · all 8 semesters · ${total} courses with full outlines</p>
+      <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="in" id="sylQ" placeholder="Search any course, code or topic (e.g. Laplace, FPGA)" value="${esc(ui.sylQ)}" autocomplete="off"></div>
+      ${q ? `<p class="small muted">${codes.length} result${codes.length === 1 ? '' : 's'}</p>` : `<div class="semtabs">${LEVELS.map((l) => `<button class="${ui.sylTab === l ? 'on' : ''} ${l === sem.level ? 'mine' : ''}" data-act="syltab" data-v="${l}">${l}<small>${['1st', '1st', '2nd', '2nd', '3rd', '3rd', '4th', '4th'][LEVELS.indexOf(l)]} yr</small></button>`).join('')}</div>
+        <div class="seg" style="margin-bottom:14px"><button class="${ui.sylTab !== 'Electives' ? 'on' : ''}" data-act="syltab" data-v="${ui.sylTab === 'Electives' ? sem.level : ui.sylTab}">Core courses</button><button class="${ui.sylTab === 'Electives' ? 'on' : ''}" data-act="syltab" data-v="Electives">4th-year electives</button></div>`}
       <div id="sylBody">${body}</div>
       ${!q ? marksDistCard() : ''}`;
   }
@@ -897,26 +1030,32 @@
     const blk = (title, rows) => `<div class="card"><b>${title}</b><div class="dist" style="margin-top:10px">${rows.map(([l, v]) => `<div class="r"><span class="small">${l}</span><b class="num small">${v}</b><div class="bar"><i data-v="${v}"></i></div></div>`).join('')}</div></div>`;
     return `<h2 class="sec">Marks distribution (§14.1)</h2><div class="grid2">${blk('Theory course', th)}${blk('Sessional course', se)}</div><p class="small muted" style="margin-top:8px">Pass requirement for theory: at least 15 of 60 in the semester final.</p>`;
   }
+  const accList = (topics, sessional, open1 = true) => topics.map((t, i) => `<details class="acc" ${open1 && topics.length === 1 ? 'open' : ''}><summary><span class="n">${i + 1}</span><span>${esc(t.t || (sessional ? 'Lab content' : 'Content'))}</span><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><div class="body"><ul>${splitItems(t.c).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></details>`).join('');
   function viewSyllabusCourse(code) {
     const c = SY.courses[code] || courseInfo(code); if (!c) return viewSyllabus();
     const sem = S(), inSem = scheduledCourses(sem).includes(code);
+    const th = c.sessional ? theoryOf(code) : null;
     const pair = code.replace(/(\d{3})(\d)$/, (m, a, b) => a + (Number(b) % 2 ? Number(b) + 1 : Number(b) - 1));
     const related = SY.courses[pair] ? pair : null;
     const topics = c.topics.length ? c.topics : [{ t: '', c: 'No details listed.' }];
     const st = inSem ? stats(code, sem) : null;
+    const exps = labExps(code);
+    const generic = c.sessional && topics.length === 1 && /^Sessional based on/i.test(topics[0].c);
     return `<button class="btn sm ghost" data-act="back" style="margin-top:6px;padding-left:4px">${ic('back')} Back</button>
       <div class="stagger" style="--cc:${colorOf(code)}">
-      <div style="--i:0"><div class="row" style="margin-top:12px"><span class="tag" style="color:${colorOf(code)}">${esc(code)}</span>${c.sessional ? '<span class="tag info">Sessional</span>' : '<span class="tag">Theory</span>'}</div>
+      <div style="--i:0"><div class="row" style="margin-top:12px"><span class="tag mono" style="color:${colorOf(code)}">${esc(code)}</span>${c.sessional ? '<span class="tag lab">Sessional</span>' : '<span class="tag">Theory</span>'}<span class="tag">${esc(c.credits)} credits</span></div>
       <h1 class="page-title">${esc(c.title)}</h1>
-      <p class="page-sub">Contact ${esc(c.contact)} hrs/week · ${esc(c.credits)} credits${Object.entries(SY.plan).filter(([, l]) => l.includes(code)).map(([k]) => ` · ${k} semester`).join('')}</p></div>
-      ${st ? `<div class="card row" style="--i:1;cursor:pointer" data-act="go" data-to="course" data-arg="${esc(code)}">${ring(st.pct, toneFor(st.marks), `${Math.round(st.pct)}%`, 'attend')}<div class="sp"><b>Your attendance</b><div class="small muted">${st.Ae} absent · ${st.marks}/10 marks · ${Math.max(0, st.left90)} more misses allowed</div></div><span class="faint">›</span></div>` : ''}
-      <h2 class="sec" style="--i:2">Course outline · ${topics.length} part${topics.length > 1 ? 's' : ''}<span class="sp"></span><button class="btn sm" data-act="acc-all">Expand all</button></h2>
-      <div style="--i:3">${topics.map((t, i) => `<details class="acc" ${topics.length === 1 ? 'open' : ''}><summary><span class="n">${i + 1}</span><span>${esc(t.t || (c.sessional ? 'Lab content' : 'Content'))}</span><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><div class="body"><ul>${splitItems(t.c).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></details>`).join('')}</div>
-      ${related ? `<div class="card row" style="--i:4;margin-top:14px;cursor:pointer" data-act="go" data-to="syl" data-arg="${esc(related)}"><span class="tag">${esc(related)}</span><b class="sp">${esc(SY.courses[related].title)}</b><span class="faint">›</span></div>` : ''}
-      <div style="--i:5">${marksDistCard()}</div></div>`;
+      <p class="page-sub">Contact ${esc(c.contact)} hrs/week${Object.entries(SY.plan).filter(([, l]) => l.includes(code)).map(([k]) => ` · ${k} semester`).join('')}${Object.entries(SY.electives).filter(([, l]) => l.includes(code)).map(([k]) => ` · ${esc(k)}`).join('')}</p></div>
+      ${st ? `<div class="card row" style="--i:1;cursor:pointer" data-act="go" data-to="course" data-arg="${esc(code)}">${ring(st.pctNow, toneFor(st.marks), `${Math.round(st.pctNow)}%`, 'attend')}<div class="sp"><b>Your attendance</b><div class="small muted">${st.Ae} absent · ${st.marks}/10 marks · ${Math.max(0, st.left90)} more misses allowed</div></div><span class="faint">›</span></div>` : ''}
+      ${exps.length ? `<h2 class="sec" style="--i:2">Experiments<span class="sp"></span><span class="small faint" style="text-transform:none;letter-spacing:0">tap to open a data table</span></h2>
+        <div class="card" style="--i:3;padding:4px 16px">${exps.map((x, i) => `<button class="tpl" data-act="lab-new" data-code="${esc(code)}" data-x="${i}"><span class="no">${pad(i + 1)}</span><span><b>${esc(x.n)}</b><small>${x.kind === 'truth' ? 'Truth table' : x.cols.map((k) => k[1]).slice(0, 4).join(' · ')}${x.x ? ' · graph' : ''}</small></span>${ic('chev')}</button>`).join('')}</div>
+        <p class="small faint" style="margin:8px 4px 0">Typical experiments for this lab; your teacher's list may differ slightly.</p>` : ''}
+      ${!generic ? `<h2 class="sec" style="--i:4">Course outline · ${topics.length} part${topics.length > 1 ? 's' : ''}<span class="sp"></span><button class="btn sm" data-act="acc-all">Expand all</button></h2><div style="--i:5">${accList(topics, c.sessional)}</div>` : ''}
+      ${th ? `<h2 class="sec" style="--i:6">Based on ${esc(th)} · ${esc(SY.courses[th].title)}</h2><div style="--i:7">${accList(SY.courses[th].topics, false, false)}</div>` : ''}
+      ${related && !th ? `<div class="card row" style="--i:8;margin-top:14px;cursor:pointer" data-act="go" data-to="syl" data-arg="${esc(related)}"><span class="tag mono">${esc(related)}</span><b class="sp">${esc(SY.courses[related].title)}</b><span class="faint">›</span></div>` : ''}
+      <div style="--i:9">${marksDistCard()}</div></div>`;
   }
   function splitItems(s) {
-    // split by commas/semicolons that are outside parentheses, keep it readable
     const out = []; let depth = 0, cur = '';
     for (const ch of s) { if (ch === '(') depth++; if (ch === ')') depth--; if ((ch === ',' || ch === ';') && depth <= 0) { if (cur.trim()) out.push(cur.trim()); cur = ''; } else cur += ch; }
     if (cur.trim()) out.push(cur.trim().replace(/\.$/, ''));
@@ -927,20 +1066,21 @@
   function viewMore() {
     const sem = S();
     const tiles = [
-      ['go:syllabus', 'book', 'Syllabus', 'Every EEE course, 1-1 to 4-2, with full outlines'],
-      ['go:faculty', 'users', 'Faculty', 'Names, designations, fields and emails'],
-      ['go:cover', 'cover', 'Lab report cover', 'RUET cover page as a PDF in seconds'],
-      ['act:sem-sheet', 'layers', 'Semesters', `${Object.keys(state.semesters).length} saved · switch or start next`],
-      ['go:settings', 'settings', 'Settings', 'Reminders, location, account, backup'],
-      ['act:export-ics', 'calendar', 'Phone calendar', 'Export this semester as .ics'],
+      ['go:syllabus', 'book', 'Syllabus', `All 8 semesters · ${Object.keys(SY.courses).length} courses`, '#3d4ee0'],
+      ['go:faculty', 'users', 'Faculty', `${FAC.filter((f) => f.dept === 'EEE').length || FAC.length} EEE teachers · photos & phones`, '#7c5cff'],
+      ['go:cover', 'cover', 'Lab report cover', 'RUET cover PDF in three taps', '#e2572b'],
+      ['go:labs', 'table', 'Lab data tables', 'Readings in, results & graph out', '#0fb59f'],
+      ['act:sem-sheet', 'layers', 'Semesters', `${Object.keys(state.semesters).length} saved · switch or start next`, '#2f78e6'],
+      ['go:settings', 'settings', 'Settings', 'Reminders, location, account, backup', '#565c76'],
+      ['act:export-ics', 'calendar', 'Phone calendar', 'Export this semester as .ics', '#c27a00'],
     ];
     return `<h1 class="page-title">More</h1><p class="page-sub">${esc(sem.label)}${sem.section ? ` · Section ${esc(sem.section)}` : ''} · RUET EEE</p>
-      <div class="tiles stagger">${tiles.map(([to, icn, t, d], i) => { const [k, v] = to.split(':'); return `<button class="tile" style="--i:${i}" ${k === 'go' ? `data-act="go" data-to="${v}"` : `data-act="${v}"`}><span class="ti">${ic(icn, '')}</span><b>${t}</b><span>${d}</span></button>`; }).join('')}</div>
+      <div class="tiles stagger">${tiles.map(([to, icn, t, d, col], i) => { const [k, v] = to.split(':'); return `<button class="tile" style="--i:${i};--q:${col}" ${k === 'go' ? `data-act="go" data-to="${v}"` : `data-act="${v}"`}><span class="ti">${ic(icn, '')}</span><b>${t}</b><span>${d}</span></button>`; }).join('')}</div>
       <h2 class="sec">Your details</h2>${profileCard()}`;
   }
   function profileCard() {
     const p = state.profile, sem = S();
-    return `<div class="card"><p class="small muted" style="margin:0 0 4px">Used on lab report covers — type them once.</p>
+    return `<div class="card"><p class="small muted" style="margin:0 0 4px">Printed on lab report covers and data sheets — type them once.</p>
       <label class="f">Full name</label><input class="in" data-prof="name" value="${esc(p.name)}" placeholder="e.g. Shohanul Islam" autocomplete="name">
       <div class="grid2" style="grid-template-columns:1fr 1fr;gap:10px"><div><label class="f">Roll</label><input class="in" data-prof="roll" inputmode="numeric" value="${esc(p.roll)}" placeholder="e.g. 2401001"></div>
       <div><label class="f">Section</label><input class="in" data-prof="section" value="${esc(p.section || sem.section || '')}" placeholder="A / B / C"></div></div></div>`;
@@ -948,9 +1088,18 @@
 
   /* ---------------- Faculty directory ---------------- */
   const avatarColor = (name) => PALETTE[[...String(name)].reduce((a, c) => a + c.charCodeAt(0), 0) % PALETTE.length];
+  const telOf = (p) => { const d = String(p || '').replace(/\D/g, ''); return d.length >= 10 ? `+${d.startsWith('880') ? d : '880' + d.replace(/^0/, '')}` : ''; };
+  const prettyPhone = (p) => { const t = telOf(p); return t ? t.replace(/^\+880(1\d{3})(\d{6})$/, '+880 $1-$2') : ''; };
+  // Photo: bundled copy first, then the live RUET site; initials stay underneath as the fallback
+  function avatar(f, cls = '') {
+    const src = f.img || f.photo || '';
+    const alt = f.img && f.photo ? ` data-alt="${esc(f.photo)}"` : '';
+    return `<span class="avatar ${cls}" style="--ac:${avatarColor(f.name)}">${esc(initialsOfName(f.name))}${src ? `<img src="${esc(src)}"${alt} alt="" loading="lazy" decoding="async" style="position:absolute;inset:0" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.removeAttribute('data-alt')}else this.remove()">` : ''}</span>`;
+  }
+  const facKey = (f) => f.id || f.name;
   function facRow(f, ini = '', codes = null) {
-    return `<button class="fac" data-act="fac-open" data-name="${esc(f.name)}"><span class="avatar" style="--ac:${avatarColor(f.name)}">${esc(initialsOfName(f.name))}</span>
-      <span style="min-width:0"><div class="nm">${esc(f.name)}</div><div class="ds">${esc(f.desig || 'Designation not listed')}${f.dept ? ` · ${esc(f.dept)}` : ''}${f.leave ? ' · <span style="color:var(--warn)">on leave</span>' : ''}</div>${f.field ? `<div class="fd">${esc(f.field)}</div>` : ''}${codes ? `<div class="fd mono">${esc(codes)}</div>` : ''}</span>
+    return `<button class="fac" data-act="go" data-to="prof" data-arg="${esc(facKey(f))}">${avatar(f)}
+      <span style="min-width:0"><div class="nm">${esc(f.name)}</div><div class="ds">${esc(f.desig || 'Designation not listed')}${f.dept ? ` · ${esc(f.dept)}` : ''}${f.leave ? ' · <span style="color:var(--warn)">on leave</span>' : ''}</div>${codes ? `<div class="fd mono">${esc(codes)}</div>` : f.field ? `<div class="fd">${esc(f.field)}</div>` : ''}</span>
       ${ini ? `<span class="tag mono">${esc(ini)}</span>` : ic('chev')}</button>`;
   }
   function myTeachers(sem = S()) {
@@ -960,45 +1109,66 @@
     }
     return [...m.values()];
   }
+  const DEPT_ORDER = ['EEE', 'Math', 'Phy', 'Chem', 'Hum', 'CSE', 'ME', 'IPE', 'CE', 'ETE', 'ECE', 'MTE', 'CME', 'MSE', 'ChE', 'Arch', 'URP', 'BECM', 'IICT', 'IEES'];
   function viewFaculty() {
     const q = ui.facQ.trim().toLowerCase(), all = facultyAll();
-    const match = (f) => !q || `${f.name} ${f.desig} ${f.field} ${f.email || ''} ${f.ini || ''} ${f.dept || ''}`.toLowerCase().includes(q);
-    const mine = myTeachers().filter(({ t }) => match(t.fac || { name: t.name }));
-    const groups = [...DESIGS, ''].map((d) => [d, all.filter((f) => (d ? f.desig === d : !DESIGS.includes(f.desig)) && match(f))]).filter(([, l]) => l.length);
-    const count = groups.reduce((a, [, l]) => a + l.length, 0);
+    const dept = ui.facDept || 'EEE';
+    const depts = DEPT_ORDER.filter((d) => all.some((f) => (f.dept || 'EEE') === d));
+    const match = (f) => !q || `${f.name} ${f.bn || ''} ${f.desig} ${f.field || ''} ${f.email || ''} ${f.ini || ''} ${f.dept || ''} ${f.phone || ''}`.toLowerCase().includes(q);
+    const pool = all.filter((f) => (q || dept === 'All' ? true : (f.dept || 'EEE') === dept) && match(f));
+    const mine = !q ? myTeachers() : [];
+    const groups = [...DESIGS, ''].map((d) => [d, pool.filter((f) => (d ? f.desig === d : !DESIGS.includes(f.desig)))]).filter(([, l]) => l.length);
+    const card = (f, i) => `<button class="fcard" style="--i:${i}" data-act="go" data-to="prof" data-arg="${esc(facKey(f))}">${f.leave ? '<span class="tag warn lv">leave</span>' : ''}${avatar(f)}<b>${esc(plainName(f.name))}</b><span class="ds">${esc(f.desig || 'Not listed')}${dept === 'All' || q ? ` · ${esc(f.dept || '')}` : ''}</span></button>`;
     return `<button class="btn sm ghost" data-act="back" style="margin-top:6px;padding-left:4px">${ic('back')} Back</button>
-      <h1 class="page-title">Faculty</h1><p class="page-sub">Department of EEE, RUET · from the 2024 syllabus · ${all.length} teachers</p>
-      <div class="search">${ic('search', '')}<input class="in" id="facQ" placeholder="Search name, designation, field or initials" value="${esc(ui.facQ)}" autocomplete="off"></div>
+      <h1 class="page-title">Faculty</h1><p class="page-sub">RUET teachers · photo, designation, phone, email and office · ${all.length} people</p>
+      <div class="search">${ic('search', '')}<input class="in" id="facQ" placeholder="Search name, phone, field or initials" value="${esc(ui.facQ)}" autocomplete="off"></div>
+      ${!q ? `<div class="seg" style="margin-bottom:6px">${[...depts, 'All'].map((d) => `<button class="${dept === d ? 'on' : ''}" data-act="fac-dept" data-v="${d}">${d === 'All' ? 'All RUET' : d}</button>`).join('')}</div>` : ''}
       <div class="stagger">
       ${mine.length ? `<h2 class="sec" style="--i:0">Teaching you in ${esc(S().level)}</h2><div class="card" style="--i:1;padding:2px 16px">${mine.map(({ t, codes }) => facRow(t.fac || { name: t.name, desig: '' }, t.ini, [...codes].join(' · '))).join('')}</div>` : ''}
-      ${groups.map(([d, l], gi) => `<h2 class="sec" style="--i:${gi * 2 + 2}">${esc(d || 'Other')}<span class="sp"></span><span class="faint" style="letter-spacing:0">${l.length}</span></h2><div class="card" style="--i:${gi * 2 + 3};padding:2px 16px">${l.map((f) => facRow(f)).join('')}</div>`).join('')}
-      ${!count && !mine.length ? `<div class="card empty">Nobody matches “${esc(ui.facQ)}”.</div>` : ''}
-      <div class="row" style="margin-top:16px"><button class="btn block" data-act="fac-add">${ic('plus')} Add a teacher</button></div>
-      <p class="small faint" style="margin-top:10px">Teachers marked “on leave” were on leave when the syllabus was printed. Tap anyone to see details or fix a designation.</p></div>`;
+      ${groups.map(([d, l], gi) => `<h2 class="sec" style="--i:${gi + 2}">${esc(d || 'Other')}<span class="sp"></span><span class="faint" style="letter-spacing:0">${l.length}</span></h2><div class="fgrid">${l.map((f, i) => card(f, i)).join('')}</div>`).join('')}
+      ${!pool.length ? `<div class="card empty">Nobody matches “${esc(ui.facQ)}”.</div>` : ''}
+      <div class="row" style="margin-top:18px"><button class="btn block" data-act="fac-add">${ic('plus')} Add a teacher</button></div>
+      <p class="small faint" style="margin-top:10px">From the RUET website teacher list and the EEE 2024 syllabus. Photos load from ruet.ac.bd when you are online.</p></div>`;
   }
-  function facSheet(name) {
-    const f = facultyAll().find((x) => x.name === name); if (!f) return;
+  function viewProfile(id) {
+    const f = facultyAll().find((x) => facKey(x) === id || x.name === id); if (!f) return viewFaculty();
     const teaches = myTeachers().find(({ t }) => t.name === f.name);
-    openSheet(`<div class="row"><span class="avatar" style="--ac:${avatarColor(f.name)};width:52px;height:52px;font-size:17px">${esc(initialsOfName(f.name))}</span><div class="sp"><h3 style="margin:0">${esc(f.name)}</h3><div class="muted small">${esc(f.desig || 'Designation not listed')}${f.dept ? ` · ${esc(f.dept)}` : ' · EEE, RUET'}</div></div></div>
-      <div class="card" style="margin-top:14px">
-        ${f.field ? `<div class="set-row"><div class="t"><span>Field</span><b>${esc(f.field)}</b></div></div>` : ''}
-        ${f.degrees ? `<div class="set-row"><div class="t"><span>Education</span><b style="font-weight:500">${esc(f.degrees)}</b></div></div>` : ''}
-        ${f.email ? `<div class="set-row"><div class="t"><span>Email</span><b style="font-weight:500;word-break:break-all">${esc(f.email)}</b></div><a class="btn sm" href="mailto:${esc(f.email)}">${ic('mail')} Email</a></div>` : ''}
-        ${teaches ? `<div class="set-row"><div class="t"><span>Teaches you</span><b class="mono">${esc([...teaches.codes].join(' · '))} (${esc(teaches.t.ini)})</b></div></div>` : ''}
-        ${f.leave ? '<div class="set-row"><div class="t"><b style="color:var(--warn)">On leave (as of the 2024 syllabus)</b></div></div>' : ''}
-        <div class="set-row"><div class="t"><b>Designation</b><span>Fix it if it has changed</span></div><select class="in" id="facDesig" data-name="${esc(f.name)}" style="width:190px">${['', ...DESIGS].map((d) => `<option value="${d}" ${d === (f.desig || '') ? 'selected' : ''}>${d || 'Not listed'}</option>`).join('')}</select></div>
+    const tel = telOf(f.phone);
+    const contact = [
+      [tel ? `tel:${tel}` : '', 'phone', 'Call', '#0f9d64'],
+      [tel && /^\+8801/.test(tel) ? `https://wa.me/${tel.slice(1)}` : '', 'chat', 'WhatsApp', '#25b864'],
+      [f.email ? `mailto:${f.email}` : '', 'mail', 'Email', '#3d4ee0'],
+    ];
+    const info = [['Phone', prettyPhone(f.phone)], ['PABX', f.pabx], ['Email', [f.email, f.email2].filter(Boolean).join('\n')], ['Office', f.office], ['Department', f.dept ? `${f.dept}, RUET` : ''], ['Joined', f.joined], ['Degrees', f.degrees]].filter(([, v]) => v);
+    return `<button class="btn sm ghost" data-act="back" style="margin-top:6px;padding-left:4px">${ic('back')} Back</button>
+      <div class="stagger">
+      <div class="card tilt" style="--i:0;margin-top:12px;text-align:center;padding:24px 16px 18px;overflow:hidden">
+        <span class="orb" style="width:90px;height:90px;left:-30px;top:-30px;opacity:.5"></span><span class="orb teal" style="width:40px;height:40px;right:18px;top:16px;opacity:.6"></span>
+        <div style="display:flex;justify-content:center;transform:translateZ(40px)">${avatar(f, 'lg')}</div>
+        <h1 class="page-title" style="margin:14px 0 2px;font-size:25px">${esc(f.name)}</h1>
+        ${f.bn ? `<div class="muted small">${esc(f.bn)}</div>` : ''}
+        <div class="row" style="justify-content:center;margin-top:8px;flex-wrap:wrap;gap:6px"><span class="tag info">${esc(f.desig || 'Designation not listed')}</span>${f.dept ? `<span class="tag">${esc(f.dept)}</span>` : ''}${f.leave ? '<span class="tag warn">On leave</span>' : ''}${teaches ? `<span class="tag good">Teaches you · ${esc(teaches.t.ini)}</span>` : ''}</div>
       </div>
-      <div class="acts">${f.custom ? `<button class="btn danger" data-act="fac-del" data-name="${esc(f.name)}">Remove</button>` : ''}<button class="btn" data-act="cover-with" data-name="${esc(f.name)}">${ic('cover')} Cover page</button><button class="btn primary" data-act="close-sheet">Done</button></div>`);
+      <div class="contact" style="--i:1;grid-template-columns:repeat(${contact.length + 1},1fr)">${contact.map(([href, icn, l, col]) => `<a class="${href ? '' : 'off'}" href="${esc(href || '#')}" ${href.startsWith('http') ? 'target="_blank" rel="noopener"' : ''} style="--q:${col}"><span class="ci2">${ic(icn, '')}</span>${l}</a>`).join('')}<button data-act="cover-with" data-name="${esc(f.name)}" style="--q:#e2572b"><span class="ci2">${ic('cover', '')}</span>Cover</button></div>
+      ${teaches ? `<div class="note" style="--i:2;margin-top:8px">Teaches you <b class="mono">${esc([...teaches.codes].join(' · '))}</b> this semester.</div>` : ''}
+      ${f.field ? `<h2 class="sec" style="--i:3">Research</h2><div class="card" style="--i:4">${esc(f.field)}</div>` : ''}
+      <h2 class="sec" style="--i:5">Contact & office</h2><div class="card kvlist" style="--i:6;padding:6px 16px">${info.map(([k, v]) => `<div><span>${esc(k)}</span><b style="font-weight:550;white-space:pre-line;word-break:break-word">${esc(v)}</b></div>`).join('') || '<div><span>—</span><b>No details listed</b></div>'}</div>
+      ${f.edu && f.edu.length ? `<h2 class="sec" style="--i:7">Education</h2><div class="card" style="--i:8"><div class="timeline2">${f.edu.map(([d, y, inst]) => `<div><b>${esc(d)}</b><small>${esc([inst, y].filter(Boolean).join(' · '))}</small></div>`).join('')}</div></div>` : ''}
+      ${f.pos && f.pos.length ? `<h2 class="sec" style="--i:9">Positions</h2><div class="card" style="--i:10"><div class="timeline2">${f.pos.map(([title, when, unit]) => `<div><b>${esc(title)}</b><small>${esc([unit, when].filter(Boolean).join(' · '))}</small></div>`).join('')}</div></div>` : ''}
+      <h2 class="sec" style="--i:11">Fix details</h2>
+      <div class="card" style="--i:12"><div class="set-row"><div class="t"><b>Designation</b><span>If it has changed</span></div><select class="in" id="facDesig" data-name="${esc(f.name)}" style="width:190px">${['', ...DESIGS].map((d) => `<option value="${d}" ${d === (f.desig || '') ? 'selected' : ''}>${d || 'Not listed'}</option>`).join('')}</select></div>
+        <div class="set-row"><div class="t"><b>Phone</b><span>Add or correct a number</span></div><input class="in" id="facPhone" data-name="${esc(f.name)}" inputmode="tel" value="${esc(f.phone || '')}" style="width:190px" placeholder="01XXXXXXXXX"></div>
+        ${f.custom ? `<div class="set-row"><div class="t"><b>Remove this teacher</b></div><button class="btn sm danger" data-act="fac-del" data-name="${esc(f.name)}">Remove</button></div>` : ''}</div>
+      </div>`;
   }
   function facAddSheet() {
-    openSheet(`<h3>Add a teacher</h3><p class="muted small">For teachers not in the syllabus list (new faculty, other departments). Initials let the routine show their full name.</p>
+    openSheet(`<h3>Add a teacher</h3><p class="muted small">For anyone missing from the list. Initials let the routine show their full name.</p>
       <label class="f">Full name</label><input class="in" id="faName" placeholder="e.g. Md. Rakibul Islam">
       <label class="f">Designation</label><select class="in" id="faDesig">${DESIGS.map((d) => `<option>${d}</option>`).join('')}<option value="">Not sure</option></select>
-      <div class="grid2" style="grid-template-columns:1fr 1fr;gap:10px"><div><label class="f">Initials in routine</label><input class="in" id="faIni" placeholder="e.g. RI"></div><div><label class="f">Department</label><input class="in" id="faDept" placeholder="EEE"></div></div>
-      <label class="f">Email (optional)</label><input class="in" id="faEmail" type="email">
+      <div class="grid2" style="grid-template-columns:1fr 1fr;gap:10px"><div><label class="f">Initials in routine</label><input class="in" id="faIni" placeholder="e.g. RI"></div><div><label class="f">Department</label><input class="in" id="faDept" placeholder="EEE" value="EEE"></div></div>
+      <div class="grid2" style="grid-template-columns:1fr 1fr;gap:10px"><div><label class="f">Phone</label><input class="in" id="faPhone" inputmode="tel"></div><div><label class="f">Email</label><input class="in" id="faEmail" type="email"></div></div>
       <div class="acts"><button class="btn primary" data-act="fac-save">Add</button></div>`);
   }
-
   /* ---------------- Lab report cover page (RUET format) ---------------- */
   const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const longDate = (s) => { if (!s) return ''; const d = parseISO(s); return `${pad(d.getDate())} ${MONTHS_LONG[d.getMonth()]} ${d.getFullYear()}`; };
@@ -1044,40 +1214,66 @@
   function viewCover() {
     const sem = S(), d = coverDraft, p = state.profile;
     if (!d.code) coverInit();
+    const labs = labCourses(sem);
+    const isLab = d.title === 'LAB Report';
     const hist = state.covers.filter((x) => x.code === d.code);
-    const names = [...new Set(hist.map((x) => x.expName).filter(Boolean))];
-    const sess = labSessions(d.code, sem).filter((i) => i.start < addDays(startOfDay(now()), 8)).slice(-6);
-    const recent = state.covers.slice(-5).reverse();
+    const used = new Set(hist.map((x) => x.expName).filter(Boolean));
+    const sugg = [...labExps(d.code).map((x, i) => [pad(i + 1), x.n]), ...[...used].filter((n) => !labExps(d.code).some((x) => x.n === n)).map((n) => ['', n])];
+    const q = (d.expName || '').trim().toLowerCase();
+    const shown = sugg.filter(([, n]) => !q || n.toLowerCase().includes(q)).filter(([, n]) => n !== d.expName).slice(0, 8);
+    const tObj = (n) => facultyAll().find((f) => f.name === n);
+    const teachers = d.teachers.filter(Boolean);
+    const recent = state.covers.slice(-4).reverse();
+    const okI = (ok) => `<span class="ok ${ok ? '' : 'need'}">${ok ? ic('check', '') : ic('edit', '')}</span>`;
+    const others = coverCourses(sem).flatMap(([, l]) => l).filter((c) => !labs.includes(c));
     return `<button class="btn sm ghost" data-act="back" style="margin-top:6px;padding-left:4px">${ic('back')} Back</button>
-      <h1 class="page-title">Lab report cover</h1><p class="page-sub">RUET EEE format. Pick the course, teacher and dates — only your name, roll and the experiment name are typed.</p>
+      <h1 class="page-title">Lab report cover</h1><p class="page-sub">RUET EEE format · pick the lab, type the experiment name, done.</p>
       <div class="cover-layout"><div class="stagger">
-        <div class="card" style="--i:0">
-          <div class="seg">${['LAB Report', 'Assignment', 'Project Report'].map((t) => `<button class="${d.title === t ? 'on' : ''}" data-act="cv-title" data-v="${t}">${t}</button>`).join('')}</div>
-          <label class="f">Course</label><select class="in" data-cv="code">${coverCourses(sem).map(([g, l]) => `<optgroup label="${esc(g)}">${l.map((c) => `<option value="${esc(c)}" ${c === d.code ? 'selected' : ''}>${esc(c)} — ${esc(courseInfo(c, sem).title)}</option>`).join('')}</optgroup>`).join('')}</select>
-          <div class="row" style="gap:14px;align-items:flex-end"><div><label class="f">${d.title === 'LAB Report' ? 'Experiment No.' : 'No.'}</label><div class="stepper"><button data-act="cv-no" data-d="-1">−</button><div class="val" style="font-size:28px;min-width:44px">${pad(d.expNo)}</div><button data-act="cv-no" data-d="1">+</button></div></div></div>
-          <label class="f">${d.title === 'LAB Report' ? 'Experiment name' : 'Topic'}</label><textarea class="in" data-cv="expName" rows="2" placeholder="e.g. Study of the characteristics of a DC shunt generator" style="resize:vertical">${esc(d.expName)}</textarea>
-          ${names.length ? `<div class="chips" style="margin-top:8px">${names.slice(-4).map((n) => `<button class="chip small" data-act="cv-name" data-v="${esc(n)}">${esc(n.length > 42 ? n.slice(0, 40) + '…' : n)}</button>`).join('')}</div>` : ''}
+        <div class="seg" style="--i:0;margin-bottom:14px">${['LAB Report', 'Assignment', 'Project Report'].map((t) => `<button class="${d.title === t ? 'on' : ''}" data-act="cv-title" data-v="${t}">${t}</button>`).join('')}</div>
+        <div class="eyebrow" style="--i:1;margin:0 2px 8px">1 · ${isLab ? 'Which lab?' : 'Which course?'}</div>
+        <div class="labpick" style="--i:2">${(isLab ? labs : theoryCourses(sem)).map((c) => `<button class="${c === d.code ? 'on' : ''}" style="--cc:${colorOf(c)}" data-act="cv-code" data-v="${esc(c)}"><b>${esc(c)}</b><span>${esc(shortTitle(courseInfo(c, sem).title))}</span></button>`).join('')}</div>
+        ${others.length ? `<select class="in" data-cv="code" style="--i:3;margin-top:10px">${!(isLab ? labs : theoryCourses(sem)).includes(d.code) ? '' : '<option value="">Another course…</option>'}${coverCourses(sem).map(([g, l]) => `<optgroup label="${esc(g)}">${l.map((c) => `<option value="${esc(c)}" ${c === d.code && !(isLab ? labs : theoryCourses(sem)).includes(c) ? 'selected' : ''}>${esc(c)} — ${esc(courseInfo(c, sem).title)}</option>`).join('')}</optgroup>`).join('')}</select>` : ''}
+
+        <div class="eyebrow" style="--i:4;margin:22px 2px 8px">2 · ${isLab ? 'Experiment' : 'Topic'}</div>
+        <div class="card" style="--i:5">
+          <div class="row" style="gap:14px;align-items:center"><div class="stepper"><button data-act="cv-no" data-d="-1" aria-label="Previous number">−</button><div class="val" style="font-size:30px;min-width:48px">${pad(d.expNo)}</div><button data-act="cv-no" data-d="1" aria-label="Next number">+</button></div><span class="small muted">${isLab ? 'Experiment no.' : 'Number'}<br><span class="faint">${hist.length ? `last cover: ${pad(hist[hist.length - 1].expNo)}` : 'auto from your routine'}</span></span></div>
+          <label class="f">${isLab ? 'Experiment name' : 'Topic'}</label><textarea class="in" data-cv="expName" rows="2" placeholder="${isLab ? 'Type or pick below' : 'e.g. Solving circuit problems with Laplace transform'}" style="resize:vertical">${esc(d.expName)}</textarea>
+          ${shown.length ? `<div class="suggest" id="cvSuggest">${shown.map(([no, n]) => `<button data-act="cv-name" data-v="${esc(n)}">${no ? `<small>${no}</small>` : ''}${esc(n)}</button>`).join('')}</div>` : ''}
         </div>
-        <div class="card" style="--i:1"><b>Submitted to</b>
-          ${d.teachers.map((t, i) => `<label class="f">Teacher${d.teachers.length > 1 ? ` ${i + 1}` : ''}${t ? ` · ${esc((facultyAll().find((f) => f.name === t) || {}).desig || 'designation not listed')}` : ''}</label><div class="row" style="gap:8px"><select class="in" data-cvt="${i}" style="flex:1">${teacherOptions(t, d.code)}</select>${i > 0 ? `<button class="icon-btn" data-act="cv-trem" data-i="${i}" aria-label="Remove">${ic('x', '')}</button>` : ''}</div>`).join('')}
-          ${d.teachers.length < 2 ? `<button class="btn sm ghost" data-act="cv-tadd" style="margin-top:8px;padding-left:2px">${ic('plus')} Second teacher</button>` : ''}
+
+        <div class="eyebrow" style="--i:6;margin:22px 2px 8px">3 · Check the details</div>
+        <div class="card" style="--i:7;padding:4px 16px">
+          <button class="fill-row" data-act="cv-edit" data-v="teacher">${okI(teachers.length)}<span><div class="k">Submitted to</div><div class="v">${teachers.length ? teachers.map((n) => `${esc(plainName(n))}<span class="muted" style="font-weight:500"> · ${esc((tObj(n) || {}).desig || 'designation?')}</span>`).join('<br>') : 'Choose the teacher'}</div></span>${ic('chev')}</button>
+          <button class="fill-row" data-act="cv-edit" data-v="dates">${okI(d.dateExp && d.dateSub)}<span><div class="k">Experiment · submission</div><div class="v">${d.dateExp ? longDate(d.dateExp) : '—'} · ${d.dateSub ? longDate(d.dateSub) : '—'}</div></span>${ic('chev')}</button>
+          <button class="fill-row" data-act="cv-edit" data-v="me">${okI(p.name && p.roll)}<span><div class="k">Submitted by</div><div class="v">${p.name ? esc(p.name) : '<span style="color:var(--warn)">Add your name</span>'}${p.roll ? ` · ${esc(p.roll)}` : ''}${(p.section || sem.section) ? ` · Sec ${esc(p.section || sem.section)}` : ''}</div></span>${ic('chev')}</button>
         </div>
-        <div class="card" style="--i:2"><b>Submitted by</b>
-          <label class="f">Name</label><input class="in" data-prof="name" value="${esc(p.name)}" placeholder="Your full name" autocomplete="name">
-          <div class="grid2" style="grid-template-columns:1fr 1fr;gap:10px"><div><label class="f">Roll</label><input class="in" data-prof="roll" inputmode="numeric" value="${esc(p.roll)}" placeholder="e.g. 2401001"></div><div><label class="f">Section</label><input class="in" data-prof="section" value="${esc(p.section || sem.section || '')}" placeholder="A / B / C"></div></div>
-        </div>
-        <div class="card" style="--i:3"><b>Dates</b>
-          <label class="f">Date of experiment</label>
-          ${sess.length ? `<div class="chips" style="margin-bottom:8px">${sess.map((i) => `<button class="chip ${d.dateExp === i.iso ? 'on' : ''}" data-act="cv-exp" data-v="${i.iso}">${fmtD(i.date)}</button>`).join('')}</div>` : ''}
-          <input class="in" type="date" data-cv="dateExp" value="${esc(d.dateExp)}">
-          <label class="f">Date of submission</label><input class="in" type="date" data-cv="dateSub" value="${esc(d.dateSub)}">
-          <div class="chips" style="margin-top:8px">${[['Next lab', nextLabAfter(d.code, d.dateExp)], ['+7 days', iso(addDays(parseISO(d.dateExp || iso(now())), 7))], ['Today', iso(now())]].filter(([, v]) => v).map(([l, v]) => `<button class="chip ${d.dateSub === v ? 'on' : ''}" data-act="cv-sub" data-v="${v}">${l} · ${fmtD(parseISO(v))}</button>`).join('')}</div>
-        </div>
-        ${recent.length ? `<h2 class="sec" style="--i:4">Recent covers</h2><div class="card" style="--i:5;padding:4px 16px">${recent.map((x) => `<button class="lt-row" style="width:100%;text-align:left" data-act="cv-load" data-t="${x.t}"><div><b class="mono small">${esc(x.code)} · Exp ${pad(x.expNo)}</b><div class="small muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62vw">${esc(x.expName || x.title)}</div></div>${ic('chev')}</button>`).join('')}</div>` : ''}
+        <button class="btn primary lg block" style="--i:8;margin-top:16px" data-act="cv-pdf">${ic('download')} ${NATIVE ? 'Make PDF & share' : 'Download PDF'}</button>
+        ${recent.length ? `<h2 class="sec" style="--i:9">Recent covers</h2><div class="card" style="--i:10;padding:4px 16px">${recent.map((x) => `<button class="lt-row" style="width:100%;text-align:left" data-act="cv-load" data-t="${x.t}"><div style="min-width:0"><b class="mono small">${esc(x.code)} · ${x.title === 'LAB Report' ? 'Exp' : 'No.'} ${pad(x.expNo)}</b><div class="small muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.expName || x.title)}</div></div>${ic('chev')}</button>`).join('')}</div>` : ''}
       </div>
       <div class="preview-col"><div class="a4-frame"><div class="a4" id="a4"><div class="a4-inner" id="a4i"></div><div class="a4-skel" id="a4skel">Preparing preview…</div></div></div>
-        <div class="row" style="margin-top:12px"><button class="btn primary sp" data-act="cv-pdf">${ic('download')} ${NATIVE ? 'Save / share PDF' : 'Download PDF'}</button></div>
-        <p class="small faint" style="margin-top:8px;text-align:center">A4 · Times New Roman · matches the RUET EEE lab report cover</p></div></div>`;
+        <p class="small faint" style="margin-top:8px;text-align:center">Live preview · A4 · Times New Roman · RUET EEE cover format</p></div></div>`;
+  }
+  function coverEditSheet(kind) {
+    const d = coverDraft, p = state.profile, sem = S();
+    if (kind === 'teacher') {
+      openSheet(`<h3>Submitted to</h3><p class="muted small">Teachers of ${esc(d.code)} from your routine are listed first.</p>
+        ${d.teachers.map((t, i) => `<label class="f">Teacher${d.teachers.length > 1 ? ` ${i + 1}` : ''}${t ? ` · ${esc((facultyAll().find((f) => f.name === t) || {}).desig || 'designation not listed')}` : ''}</label><div class="row" style="gap:8px"><select class="in" data-cvt="${i}" style="flex:1">${teacherOptions(t, d.code)}</select>${i > 0 ? `<button class="icon-btn" data-act="cv-trem" data-i="${i}" aria-label="Remove">${ic('x', '')}</button>` : ''}</div>`).join('')}
+        ${d.teachers.length < 2 ? `<button class="btn sm ghost" data-act="cv-tadd" style="margin-top:8px;padding-left:2px">${ic('plus')} Second teacher</button>` : ''}
+        <div class="acts"><button class="btn primary" data-act="close-sheet">Done</button></div>`, () => render(true));
+    } else if (kind === 'dates') {
+      const sess = labSessions(d.code, sem).filter((i) => i.start < addDays(startOfDay(now()), 8)).slice(-6);
+      openSheet(`<h3>Dates</h3>
+        <label class="f">Date of experiment</label>${sess.length ? `<div class="chips" style="margin-bottom:8px">${sess.map((i) => `<button class="chip ${d.dateExp === i.iso ? 'on' : ''}" data-act="cv-exp" data-v="${i.iso}">${fmtD(i.date)}</button>`).join('')}</div>` : ''}
+        <input class="in" type="date" data-cv="dateExp" value="${esc(d.dateExp)}">
+        <label class="f">Date of submission</label><input class="in" type="date" data-cv="dateSub" value="${esc(d.dateSub)}">
+        <div class="chips" style="margin-top:8px">${[['Next lab', nextLabAfter(d.code, d.dateExp)], ['+7 days', iso(addDays(parseISO(d.dateExp || iso(now())), 7))], ['Today', iso(now())]].filter(([, v]) => v).map(([l, v]) => `<button class="chip ${d.dateSub === v ? 'on' : ''}" data-act="cv-sub" data-v="${v}">${l} · ${fmtD(parseISO(v))}</button>`).join('')}</div>
+        <div class="acts"><button class="btn primary" data-act="close-sheet">Done</button></div>`, () => render(true));
+    } else {
+      openSheet(`<h3>Submitted by</h3><p class="muted small">Saved for every cover and data sheet.</p>
+        <label class="f">Full name</label><input class="in" data-prof="name" value="${esc(p.name)}" placeholder="Your full name" autocomplete="name">
+        <div class="grid2" style="grid-template-columns:1fr 1fr;gap:10px"><div><label class="f">Roll</label><input class="in" data-prof="roll" inputmode="numeric" value="${esc(p.roll)}" placeholder="e.g. 2401001"></div><div><label class="f">Section</label><input class="in" data-prof="section" value="${esc(p.section || sem.section || '')}" placeholder="A / B / C"></div></div>
+        <div class="acts"><button class="btn primary" data-act="close-sheet">Done</button></div>`, () => render(true));
+    }
   }
   function nextLabAfter(code, isoDay) {
     if (!isoDay) return null; const d = parseISO(isoDay);
@@ -1153,8 +1349,8 @@
   }
   async function coverPDF() {
     const d = coverDraft, p = state.profile;
-    if (!p.name.trim() || !p.roll.trim()) { toast('Add your name and roll first', '!'); $('[data-prof="name"]')?.focus(); return; }
-    if (!d.teachers.filter(Boolean).length) { toast('Choose the teacher', '!'); return; }
+    if (!p.name.trim() || !p.roll.trim()) { toast('Add your name and roll first', '!'); coverEditSheet('me'); return; }
+    if (!d.teachers.filter(Boolean).length) { toast('Choose the teacher', '!'); coverEditSheet('teacher'); return; }
     try {
       const doc = await buildCoverDoc();
       const name = `${d.code.replace(/\s+/g, '')}_${d.title === 'LAB Report' ? 'Exp' : d.title.split(' ')[0]}${pad(d.expNo)}_${p.roll.trim() || 'cover'}.pdf`;
@@ -1164,6 +1360,213 @@
       if (NATIVE) { await window.ckNative.shareFile(name, doc.output('datauristring').split(',')[1], 'Lab report cover'); }
       else { doc.save(name); toast(`${name} downloaded`); }
     } catch (e) { toast('Could not make the PDF: ' + ((e && e.message) || e), '!'); }
+  }
+
+  /* ---------------- Lab data tables ---------------- */
+  // Tiny safe formula engine (no eval): + − × ÷ ^, parentheses, column keys, a few functions. Trig works in degrees.
+  const FN = { sqrt: Math.sqrt, ln: Math.log, log: Math.log10, log10: Math.log10, abs: Math.abs, exp: Math.exp, pow: Math.pow, min: Math.min, max: Math.max,
+    sin: (d) => Math.sin((d * Math.PI) / 180), cos: (d) => Math.cos((d * Math.PI) / 180), tan: (d) => Math.tan((d * Math.PI) / 180),
+    asin: (x) => (Math.asin(x) * 180) / Math.PI, acos: (x) => (Math.acos(x) * 180) / Math.PI, atan: (x) => (Math.atan(x) * 180) / Math.PI };
+  const fCache = new Map();
+  function compileF(src) {
+    if (fCache.has(src)) return fCache.get(src);
+    const toks = []; const re = /\s*(\d+\.?\d*(?:e[+-]?\d+)?|\.\d+|[A-Za-z_][A-Za-z0-9_]*|[-+*/^(),×÷])/gy; let m, pos = 0;
+    const s = String(src).trim();
+    while (pos < s.length) { re.lastIndex = pos; m = re.exec(s); if (!m) throw new Error(`Can't read “${s.slice(pos, pos + 6)}”`); toks.push(m[1] === '×' ? '*' : m[1] === '÷' ? '/' : m[1]); pos = re.lastIndex; }
+    let i = 0; const peek = () => toks[i], next = () => toks[i++];
+    const expr = () => { let n = term(); while (peek() === '+' || peek() === '-') { const op = next(), r = term(), l = n; n = op === '+' ? (e) => l(e) + r(e) : (e) => l(e) - r(e); } return n; };
+    const term = () => { let n = unary(); while (peek() === '*' || peek() === '/') { const op = next(), r = unary(), l = n; n = op === '*' ? (e) => l(e) * r(e) : (e) => l(e) / r(e); } return n; };
+    const unary = () => { if (peek() === '-') { next(); const u = unary(); return (e) => -u(e); } if (peek() === '+') { next(); return unary(); } return power(); };
+    const power = () => { const b = prim(); if (peek() === '^') { next(); const x = unary(); return (e) => Math.pow(b(e), x(e)); } return b; };
+    const prim = () => {
+      const t = next(); if (t == null) throw new Error('Formula ends too early');
+      if (t === '(') { const n = expr(); if (next() !== ')') throw new Error('Missing )'); return n; }
+      if (/^[\d.]/.test(t)) { const v = Number(t); return () => v; }
+      if (/^[A-Za-z_]/.test(t)) {
+        if (peek() === '(') { const f = FN[t.toLowerCase()]; if (!f) throw new Error(`Unknown function ${t}`); next(); const args = []; if (peek() !== ')') { args.push(expr()); while (peek() === ',') { next(); args.push(expr()); } } if (next() !== ')') throw new Error('Missing )'); return (e) => f(...args.map((a) => a(e))); }
+        if (t === 'pi' || t === 'PI') return () => Math.PI;
+        return (e) => (t in e ? e[t] : t === 'e' ? Math.E : NaN);
+      }
+      throw new Error(`Unexpected “${t}”`);
+    };
+    const fn = expr(); if (i < toks.length) throw new Error(`Unexpected “${toks[i]}”`);
+    fCache.set(src, fn); return fn;
+  }
+  const fmtV = (v) => { if (v === '' || v == null || !Number.isFinite(v)) return ''; const a = Math.abs(v); if (a !== 0 && (a < 1e-3 || a >= 1e7)) return v.toExponential(3).replace(/\.?0+e/, 'e'); return String(Number(v.toPrecision(a >= 1000 ? 6 : 4))); };
+  function labCompute(lab) {
+    const out = [];
+    for (const row of lab.rows) {
+      const env = {}, vals = [];
+      lab.cols.forEach((c, j) => {
+        let v;
+        if (c.f) { try { v = compileF(c.f)(env); } catch { v = NaN; } }
+        else { const raw = row[j]; v = raw === '' || raw == null ? NaN : Number(String(raw).replace(',', '.')); if (lab.kind === 'truth') v = raw; }
+        env[c.k] = typeof v === 'number' ? v : Number(v); vals.push(v);
+      });
+      out.push(vals);
+    }
+    return out;
+  }
+  const labsOf = (code) => (state.labs || []).filter((l) => !code || l.code === code);
+  function newLab(code, tplIdx = null, kind = null) {
+    const tpl = tplIdx != null ? labExps(code)[tplIdx] : kind === 'truth' ? LT.truth : LT.blank;
+    const prev = labsOf(code);
+    const lab = { id: uid(), code, title: tplIdx != null ? tpl.n : '', expNo: tplIdx != null ? tplIdx + 1 : prev.length + 1, kind: tpl.kind || 'num',
+      cols: tpl.cols.map(([k, l, u, f]) => ({ k, l, u: u || '', f: f || '' })), rows: [], x: tpl.x || '', y: tpl.y || '', logx: !!tpl.logx, note: '', t: Date.now() };
+    const n = tpl.rows || 6;
+    if (lab.kind === 'truth') { const ins = lab.cols.filter((c, j) => j < Math.log2(n)).length; for (let r = 0; r < n; r++) lab.rows.push(lab.cols.map((c, j) => (j < ins ? String((r >> (ins - 1 - j)) & 1) : ''))); }
+    else for (let r = 0; r < n; r++) lab.rows.push(lab.cols.map(() => ''));
+    (state.labs ||= []).push(lab); save();
+    return lab;
+  }
+  function viewLabs() {
+    const sem = S(), labs = labCourses(sem);
+    const code = ui.labCode && (labs.includes(ui.labCode) || SY.courses[ui.labCode]) ? ui.labCode : labs[0] || 'EEE 1102';
+    ui.labCode = code;
+    const mine = labsOf(code).slice().sort((a, b) => a.expNo - b.expNo || a.t - b.t);
+    const exps = labExps(code);
+    const otherLabs = Object.keys(SY.courses).filter((k) => SY.courses[k].sessional && labExps(k).length && !labs.includes(k));
+    return `<button class="btn sm ghost" data-act="back" style="margin-top:6px;padding-left:4px">${ic('back')} Back</button>
+      <h1 class="page-title">Lab data tables</h1><p class="page-sub">Type your readings — calculated columns, averages and the graph fill in by themselves. Export as PDF for the report.</p>
+      <div class="labpick stagger">${labs.map((c, i) => `<button class="${c === code ? 'on' : ''}" style="--i:${i};--cc:${colorOf(c)}" data-act="lab-code" data-v="${esc(c)}"><b>${esc(c)}</b><span>${esc(shortTitle(courseInfo(c, sem).title))}</span></button>`).join('')}</div>
+      ${otherLabs.length ? `<select class="in" id="labOther" style="margin-top:10px"><option value="">Other labs (all semesters)…</option>${otherLabs.map((c) => `<option value="${esc(c)}" ${c === code ? 'selected' : ''}>${esc(c)} — ${esc(SY.courses[c].title)}</option>`).join('')}</select>` : ''}
+      ${mine.length ? `<h2 class="sec">Your tables · ${esc(code)}</h2><div class="card" style="padding:4px 16px">${mine.map((l) => `<button class="tpl" data-act="go" data-to="lab" data-arg="${l.id}"><span class="no">${pad(l.expNo)}</span><span><b>${esc(l.title || 'Untitled table')}</b><small>${l.rows.filter((r) => r.some((v) => v !== '' && v != null)).length} rows filled · ${new Date(l.t).toLocaleDateString()}</small></span>${ic('chev')}</button>`).join('')}</div>` : ''}
+      <h2 class="sec">Start a table${exps.length ? ` · ${exps.length} templates` : ''}</h2>
+      <div class="card" style="padding:4px 16px">${exps.map((x, i) => `<button class="tpl" data-act="lab-new" data-code="${esc(code)}" data-x="${i}"><span class="no">${pad(i + 1)}</span><span><b>${esc(x.n)}</b><small>${x.kind === 'truth' ? 'Truth table' : x.cols.map((k) => `${k[1]}${k[3] ? '*' : ''}`).slice(0, 5).join(' · ')}${x.x ? ' · graph' : ''}</small></span>${ic('plus', '')}</button>`).join('')}
+        <button class="tpl" data-act="lab-new" data-code="${esc(code)}"><span class="no">${ic('table', '')}</span><span><b>Blank table</b><small>Make your own columns and formulas</small></span>${ic('plus', '')}</button>
+        <button class="tpl" data-act="lab-new" data-code="${esc(code)}" data-kind="truth"><span class="no">01</span><span><b>Truth table</b><small>For digital logic experiments</small></span>${ic('plus', '')}</button></div>
+      <p class="small faint" style="margin-top:8px">* calculated column. Templates follow the usual RUET EEE experiments; rename or edit columns to match your lab sheet.</p>`;
+  }
+  function labTableHtml(lab) {
+    const vals = labCompute(lab), truth = lab.kind === 'truth';
+    const nums = lab.cols.map((c, j) => { const l = vals.map((r) => r[j]).filter((v) => typeof v === 'number' && Number.isFinite(v)); return l.length ? l.reduce((a, b) => a + b, 0) / l.length : null; });
+    return `<table class="dt"><thead><tr><th>#</th>${lab.cols.map((c, j) => `<th class="${c.f ? 'calc' : ''}" data-act="lab-col" data-j="${j}"><span class="sym">${esc(c.l || c.k)}</span>${c.u ? `(${esc(c.u)})` : c.f ? 'calc' : '&nbsp;'}</th>`).join('')}<th></th></tr></thead>
+      <tbody>${lab.rows.map((row, r) => `<tr><td class="n">${r + 1}</td>${lab.cols.map((c, j) => (c.f ? `<td class="calc" data-cell="${r},${j}">${fmtV(vals[r][j])}</td>` : `<td><input data-lab="${r},${j}" value="${esc(row[j] ?? '')}" ${truth ? 'inputmode="numeric" maxlength="3"' : 'inputmode="decimal"'} autocomplete="off"></td>`)).join('')}<td class="del"><button data-act="lab-delrow" data-r="${r}" aria-label="Delete row">${ic('x', '')}</button></td></tr>`).join('')}</tbody>
+      ${!truth ? `<tfoot><tr><td>x̄</td>${lab.cols.map((c, j) => `<td data-mean="${j}">${nums[j] == null ? '' : fmtV(nums[j])}</td>`).join('')}<td></td></tr></tfoot>` : ''}</table>`;
+  }
+  function plotSvg(lab, W = 640, H = 380) {
+    const xj = lab.cols.findIndex((c) => c.k === lab.x), yj = lab.cols.findIndex((c) => c.k === lab.y);
+    if (xj < 0 || yj < 0) return '';
+    const vals = labCompute(lab);
+    let pts = vals.map((r) => [r[xj], r[yj]]).filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y) && (!lab.logx || x > 0));
+    if (pts.length < 2) return `<div class="empty small">Fill at least two rows to draw ${esc(lab.cols[yj].l)} vs ${esc(lab.cols[xj].l)}.</div>`;
+    pts = pts.sort((a, b) => a[0] - b[0]);
+    const tx = (x) => (lab.logx ? Math.log10(x) : x);
+    let x0 = Math.min(...pts.map((p) => tx(p[0]))), x1 = Math.max(...pts.map((p) => tx(p[0]))), y0 = Math.min(0, ...pts.map((p) => p[1])), y1 = Math.max(...pts.map((p) => p[1]));
+    if (x0 === x1) { x0 -= 1; x1 += 1; } if (y0 === y1) { y1 += 1; }
+    const nice = (a, b, n = 5) => { const span = b - a, step0 = span / n, mag = 10 ** Math.floor(Math.log10(step0)), st = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((k) => span / k <= n) || mag * 10; return { lo: Math.floor(a / st) * st, hi: Math.ceil(b / st) * st, st }; };
+    const nx = lab.logx ? { lo: Math.floor(x0), hi: Math.ceil(x1), st: 1 } : nice(x0, x1), ny = nice(y0, y1);
+    const L = 58, Rm = 16, T = 18, B = 48, pw = W - L - Rm, ph = H - T - B;
+    const sx = (x) => L + ((tx(x) - nx.lo) / (nx.hi - nx.lo)) * pw, sy = (y) => T + ph - ((y - ny.lo) / (ny.hi - ny.lo)) * ph;
+    let g = '';
+    for (let v = nx.lo; v <= nx.hi + 1e-9; v += nx.st) { const X = L + ((v - nx.lo) / (nx.hi - nx.lo)) * pw; g += `<line class="gr" x1="${X}" y1="${T}" x2="${X}" y2="${T + ph}"/><text x="${X}" y="${T + ph + 16}" text-anchor="middle">${lab.logx ? fmtV(10 ** v) : fmtV(+v.toFixed(10))}</text>`; }
+    for (let v = ny.lo; v <= ny.hi + 1e-9; v += ny.st) { const Y = sy(v); g += `<line class="gr" x1="${L}" y1="${Y}" x2="${L + pw}" y2="${Y}"/><text x="${L - 6}" y="${Y + 3}" text-anchor="end">${fmtV(+v.toFixed(10))}</text>`; }
+    const path = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${sx(x).toFixed(1)},${sy(y).toFixed(1)}`).join('');
+    const lx = `${lab.cols[xj].l}${lab.cols[xj].u ? ` (${lab.cols[xj].u})` : ''}`, ly = `${lab.cols[yj].l}${lab.cols[yj].u ? ` (${lab.cols[yj].u})` : ''}`;
+    return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${g}<line class="ax" x1="${L}" y1="${T + ph}" x2="${L + pw}" y2="${T + ph}"/><line class="ax" x1="${L}" y1="${T}" x2="${L}" y2="${T + ph}"/>
+      <path class="ln" d="${path}"/>${pts.map(([x, y]) => `<circle class="pt" cx="${sx(x).toFixed(1)}" cy="${sy(y).toFixed(1)}" r="4"/>`).join('')}
+      <text x="${L + pw / 2}" y="${H - 8}" text-anchor="middle" style="font-weight:600">${esc(lx)}${lab.logx ? ' — log scale' : ''}</text><text x="14" y="${T + ph / 2}" text-anchor="middle" transform="rotate(-90 14 ${T + ph / 2})" style="font-weight:600">${esc(ly)}</text></svg>`;
+  }
+  function viewLab(id) {
+    const lab = (state.labs || []).find((l) => l.id === id); if (!lab) return viewLabs();
+    const c = courseInfo(lab.code), truth = lab.kind === 'truth';
+    const opts = (sel) => lab.cols.map((x) => `<option value="${esc(x.k)}" ${x.k === sel ? 'selected' : ''}>${esc(x.l || x.k)}</option>`).join('');
+    return `<button class="btn sm ghost" data-act="go" data-to="labs" style="margin-top:6px;padding-left:4px">${ic('back')} Lab tables</button>
+      <div class="row" style="margin-top:12px"><span class="tag mono" style="color:${colorOf(lab.code)}">${esc(lab.code)}</span><span class="tag">${esc(shortTitle(c.title))}</span></div>
+      <div class="row" style="gap:10px;align-items:flex-end;margin-top:6px"><div style="flex:none"><label class="f" style="margin-top:6px">Exp.</label><input class="in" data-labf="expNo" inputmode="numeric" value="${esc(lab.expNo)}" style="width:64px;text-align:center"></div>
+        <div class="sp"><label class="f" style="margin-top:6px">Experiment name</label><input class="in" data-labf="title" value="${esc(lab.title)}" placeholder="Name of the experiment"></div></div>
+      <h2 class="sec">Data table<span class="sp"></span><button class="btn sm" data-act="lab-cols">${ic('edit')} Columns</button></h2>
+      <div class="tbl-wrap" id="labTbl">${labTableHtml(lab)}</div>
+      <div class="row" style="margin-top:10px"><button class="btn sm" data-act="lab-addrow">${ic('plus')} Row</button><button class="btn sm" data-act="lab-addrow" data-n="5">+5 rows</button><span class="sp"></span><span class="small faint">Tap a column heading to edit it</span></div>
+      ${!truth ? `<h2 class="sec">Graph</h2>
+      <div class="row" style="gap:8px;margin-bottom:10px;flex-wrap:wrap"><select class="in" data-labf="y" style="flex:1;min-width:120px"><option value="">Y axis…</option>${opts(lab.y)}</select><span class="muted small">vs</span><select class="in" data-labf="x" style="flex:1;min-width:120px"><option value="">X axis…</option>${opts(lab.x)}</select>
+        <label class="check-line" style="margin:0"><input type="checkbox" data-labf="logx" ${lab.logx ? 'checked' : ''}> log X</label></div>
+      <div class="plot" id="labPlot">${lab.x && lab.y ? plotSvg(lab) : '<div class="empty small">Choose X and Y to draw the graph.</div>'}</div>` : ''}
+      <h2 class="sec">Notes</h2><textarea class="in" data-labf="note" rows="3" placeholder="Apparatus, observations, sample calculation…">${esc(lab.note || '')}</textarea>
+      <div class="row wrap" style="margin-top:16px;gap:10px"><button class="btn primary sp" data-act="lab-pdf" data-id="${lab.id}">${ic('download')} ${NATIVE ? 'PDF & share' : 'Download PDF'}</button><button class="btn" data-act="lab-csv" data-id="${lab.id}">${ic('share')} CSV</button><button class="btn" data-act="lab-cover" data-id="${lab.id}">${ic('cover')} Cover</button></div>
+      <div class="row" style="margin-top:10px"><button class="btn sm ghost danger" data-act="lab-del" data-id="${lab.id}">${ic('trash')} Delete table</button><span class="sp"></span><button class="btn sm ghost" data-act="lab-dup" data-id="${lab.id}">Duplicate</button></div>`;
+  }
+  const curLab = () => (state.labs || []).find((l) => l.id === routeArg);
+  function refreshLabCalc(lab) {
+    const vals = labCompute(lab);
+    $$('#labTbl td[data-cell]').forEach((td) => { const [r, j] = td.dataset.cell.split(',').map(Number); td.textContent = fmtV(vals[r] && vals[r][j]); });
+    $$('#labTbl td[data-mean]').forEach((td) => { const j = Number(td.dataset.mean); const l = vals.map((r) => r[j]).filter((v) => typeof v === 'number' && Number.isFinite(v)); td.textContent = l.length ? fmtV(l.reduce((a, b) => a + b, 0) / l.length) : ''; });
+    const p = $('#labPlot'); if (p && lab.x && lab.y) p.innerHTML = plotSvg(lab);
+  }
+  function labColsSheet(j = null) {
+    const lab = curLab(); if (!lab) return;
+    const keys = lab.cols.map((c) => c.k).join(', ');
+    const col = j != null ? lab.cols[j] : null;
+    if (col) {
+      openSheet(`<h3>Column ${j + 1}</h3><p class="muted small">Use the short key in other columns' formulas.</p>
+        <div class="grid2" style="grid-template-columns:1fr 1fr 1fr;gap:10px"><div><label class="f">Key</label><input class="in mono" id="lcK" value="${esc(col.k)}" maxlength="8"></div><div><label class="f">Name</label><input class="in" id="lcL" value="${esc(col.l)}"></div><div><label class="f">Unit</label><input class="in" id="lcU" value="${esc(col.u)}"></div></div>
+        <label class="f">Formula (leave empty to type values)</label><input class="in mono" id="lcF" value="${esc(col.f)}" placeholder="e.g. V/I*1000">
+        <p class="small muted" style="margin:8px 0 0">Keys: <span class="mono">${esc(keys)}</span><br>Use + − * / ^ ( ), pi and sqrt, log10, ln, abs, sin, cos, tan, atan (degrees).</p>
+        <div class="row" style="margin-top:12px;gap:8px"><button class="btn sm" data-act="lab-colmove" data-j="${j}" data-d="-1" ${j === 0 ? 'disabled' : ''}>← Move</button><button class="btn sm" data-act="lab-colmove" data-j="${j}" data-d="1" ${j === lab.cols.length - 1 ? 'disabled' : ''}>Move →</button></div>
+        <div class="acts"><button class="btn danger" data-act="lab-coldel" data-j="${j}">Remove</button><button class="btn primary" data-act="lab-colsave" data-j="${j}">Save</button></div>`);
+      return;
+    }
+    openSheet(`<h3>Columns</h3><p class="muted small">Tap a column to rename it, change its unit or give it a formula.</p>
+      <div class="chips">${lab.cols.map((c, i) => `<button class="colchip ${c.f ? 'calc' : ''}" data-act="lab-col" data-j="${i}"><code>${esc(c.k)}</code> ${esc(c.l)}${c.u ? ` (${esc(c.u)})` : ''}${c.f ? ` = <code>${esc(c.f)}</code>` : ''}</button>`).join('')}</div>
+      <div class="acts"><button class="btn" data-act="lab-coladd">${ic('plus')} Input column</button><button class="btn" data-act="lab-coladd" data-f="1">${ic('calc')} Formula column</button></div>`);
+  }
+  async function labPDF(lab) {
+    const p = state.profile, c = courseInfo(lab.code);
+    const { jsPDF } = await loadJsPDF();
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+    const W = 595.28, M = 48; let y = 56;
+    doc.setFont('times', 'bold'); doc.setFontSize(15); doc.text(`${lab.code}: ${c.title}`, W / 2, y, { align: 'center' }); y += 20;
+    doc.setFont('times', 'normal'); doc.setFontSize(12);
+    const tl = doc.splitTextToSize(`Experiment No. ${pad(lab.expNo)}${lab.title ? ` — ${lab.title}` : ''}`, W - 2 * M); doc.text(tl, W / 2, y, { align: 'center' }); y += tl.length * 15 + 2;
+    if (p.name) { doc.setFontSize(10.5); doc.text(`${p.name}${p.roll ? ` · Roll ${p.roll}` : ''}${p.section ? ` · Section ${p.section}` : ''}`, W / 2, y, { align: 'center' }); y += 14; }
+    y += 10; doc.setFont('times', 'bold'); doc.setFontSize(12); doc.text('Data Table', M, y); y += 8;
+    const vals = labCompute(lab), n = lab.cols.length + 1, cw = (W - 2 * M - 30) / (n - 1), rh = 18;
+    const head = ['No.', ...lab.cols.map((x) => `${x.l || x.k}${x.u ? ` (${x.u})` : ''}`)];
+    const xs = [M, ...lab.cols.map((_, j) => M + 30 + j * cw)], ws = [30, ...lab.cols.map(() => cw)];
+    doc.setFontSize(9.5);
+    const hl = head.map((h, i) => doc.splitTextToSize(h, ws[i] - 6)); const hh = Math.max(...hl.map((l) => l.length)) * 11 + 8;
+    doc.setLineWidth(0.6); doc.setFillColor(238, 240, 246); doc.rect(M, y, W - 2 * M, hh, 'FD');
+    hl.forEach((l, i) => { doc.text(l, xs[i] + ws[i] / 2, y + 12, { align: 'center' }); if (i) doc.line(xs[i], y, xs[i], y + hh); }); y += hh;
+    doc.setFont('times', 'normal'); doc.setFontSize(10);
+    const filled = lab.rows.map((r, i) => [r, i]).filter(([r]) => r.some((v) => v !== '' && v != null));
+    for (const [n, [row, i]] of filled.entries()) {
+      if (y > 780) { doc.addPage(); y = 56; }
+      doc.rect(M, y, W - 2 * M, rh);
+      const cells = [String(n + 1), ...lab.cols.map((col, j) => (col.f ? fmtV(vals[i][j]) : String(row[j] ?? '')))];
+      cells.forEach((t, k) => { doc.text(t, xs[k] + ws[k] / 2, y + 12.5, { align: 'center' }); if (k) doc.line(xs[k], y, xs[k], y + rh); });
+      y += rh;
+    }
+    const fcols = lab.cols.filter((x) => x.f);
+    if (fcols.length) { y += 14; doc.setFontSize(9.5); doc.setFont('times', 'italic'); for (const x of fcols) { if (y > 790) { doc.addPage(); y = 56; } doc.text(`${x.l || x.k} = ${x.f}`, M, y); y += 12; } doc.setFont('times', 'normal'); }
+    const xj = lab.cols.findIndex((x) => x.k === lab.x), yj = lab.cols.findIndex((x) => x.k === lab.y);
+    if (lab.kind !== 'truth' && xj >= 0 && yj >= 0) {
+      let pts = vals.map((r) => [r[xj], r[yj]]).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && (!lab.logx || a > 0)).sort((a, b) => a[0] - b[0]);
+      if (pts.length >= 2) {
+        if (y > 470) { doc.addPage(); y = 56; } y += 18;
+        doc.setFont('times', 'bold'); doc.setFontSize(12); doc.text(`Graph: ${lab.cols[yj].l} vs ${lab.cols[xj].l}`, M, y); y += 12;
+        const gx = M + 40, gy = y, gw = W - 2 * M - 50, gh = 260; const tx = (v) => (lab.logx ? Math.log10(v) : v);
+        const xa = Math.min(...pts.map((p2) => tx(p2[0]))), xb = Math.max(...pts.map((p2) => tx(p2[0]))), ya = Math.min(0, ...pts.map((p2) => p2[1])), yb = Math.max(...pts.map((p2) => p2[1]));
+        const X = (v) => gx + ((tx(v) - xa) / (xb - xa || 1)) * gw, Y = (v) => gy + gh - ((v - ya) / (yb - ya || 1)) * gh;
+        doc.setDrawColor(215); doc.setLineWidth(0.4);
+        doc.setFont('times', 'normal'); doc.setFontSize(8.5);
+        for (let k = 0; k <= 5; k++) { const vx = xa + ((xb - xa) * k) / 5, vy = ya + ((yb - ya) * k) / 5; const px = gx + (gw * k) / 5, py = gy + gh - (gh * k) / 5; doc.line(px, gy, px, gy + gh); doc.line(gx, py, gx + gw, py); doc.text(fmtV(lab.logx ? 10 ** vx : vx), px, gy + gh + 11, { align: 'center' }); doc.text(fmtV(vy), gx - 4, py + 3, { align: 'right' }); }
+        doc.setDrawColor(0); doc.setLineWidth(0.8); doc.line(gx, gy + gh, gx + gw, gy + gh); doc.line(gx, gy, gx, gy + gh);
+        doc.setDrawColor(40, 60, 200); doc.setLineWidth(1.4);
+        for (let k = 1; k < pts.length; k++) doc.line(X(pts[k - 1][0]), Y(pts[k - 1][1]), X(pts[k][0]), Y(pts[k][1]));
+        doc.setFillColor(40, 60, 200); pts.forEach(([a, b]) => doc.circle(X(a), Y(b), 2.2, 'F'));
+        doc.setFontSize(10); doc.text(`${lab.cols[xj].l}${lab.cols[xj].u ? ` (${lab.cols[xj].u})` : ''}`, gx + gw / 2, gy + gh + 26, { align: 'center' });
+        doc.text(`${lab.cols[yj].l}${lab.cols[yj].u ? ` (${lab.cols[yj].u})` : ''}`, gx - 30, gy + gh / 2, { angle: 90, align: 'center' });
+        y = gy + gh + 36;
+      }
+    }
+    if (lab.note) { if (y > 740) { doc.addPage(); y = 56; } doc.setFont('times', 'bold'); doc.setFontSize(12); doc.text('Notes', M, y + 8); doc.setFont('times', 'normal'); doc.setFontSize(10.5); const nl = doc.splitTextToSize(lab.note, W - 2 * M); doc.text(nl, M, y + 24); }
+    const name = `${lab.code.replace(/\s+/g, '')}_Exp${pad(lab.expNo)}_data.pdf`;
+    if (NATIVE) await window.ckNative.shareFile(name, doc.output('datauristring').split(',')[1], 'Lab data table'); else { doc.save(name); toast(`${name} downloaded`); }
+  }
+  function labCSV(lab) {
+    const vals = labCompute(lab), q = (s) => `"${String(s).replace(/"/g, '""')}"`;
+    const lines = [lab.cols.map((c) => q(`${c.l || c.k}${c.u ? ` (${c.u})` : ''}`)).join(','), ...lab.rows.map((r, i) => lab.cols.map((c, j) => (c.f ? fmtV(vals[i][j]) : q(r[j] ?? ''))).join(','))];
+    download(`${lab.code.replace(/\s+/g, '')}_Exp${pad(lab.expNo)}.csv`, lines.join('\n'), 'text/csv');
   }
 
   /* ---------------- Settings ---------------- */
@@ -1339,7 +1742,7 @@
   // Only this is synced. Device-only bits (tracking on/off, tracking periods, notification log) stay local.
   function syncPayload() {
     const { tracking, trackPeriods, ...settings } = state.settings; void tracking; void trackPeriods;
-    return JSON.stringify({ v: 1, onboarded: state.onboarded, active: state.active, semesters: state.semesters, settings, profile: state.profile, covers: state.covers });
+    return JSON.stringify({ v: 1, onboarded: state.onboarded, active: state.active, semesters: state.semesters, settings, profile: state.profile, covers: state.covers, labs: state.labs });
   }
   const hasLocalData = () => state.onboarded && Object.keys(state.semesters).length > 0;
   function scheduleCloud() { if (!cloudUser) return; clearTimeout(pushTimer); pushTimer = setTimeout(() => pushCloud(false), 2500); }
@@ -1361,7 +1764,7 @@
     state.onboarded = !!d.onboarded; state.semesters = d.semesters || {};
     state.active = d.active && state.semesters[d.active] ? d.active : Object.keys(state.semesters)[0] || null;
     state.settings = Object.assign(defaults().settings, d.settings || {}, { tracking: keepTracking, trackPeriods: keepPeriods });
-    if (d.profile) state.profile = d.profile; if (Array.isArray(d.covers)) state.covers = d.covers; migrate();
+    if (d.profile) state.profile = d.profile; if (Array.isArray(d.covers)) state.covers = d.covers; if (Array.isArray(d.labs)) state.labs = d.labs; migrate();
     state.syncedAt = remote.updatedAt; state.syncedHash = strHash(syncPayload()); pendingRemote = null;
     ui.routineWeek = null; ui.sylTab = null; persist(); scheduleNativeAlerts();
     if (!state.onboarded || !S()) state.onboarded = false;
@@ -1418,7 +1821,7 @@
   /* ---------------- Native Android: notifications + background geofence ---------------- */
   let nativeNotifOk = false, nativeGeo = null, nativeAlertTimer = null, fenceTimer = null, reconciling = false;
   function scheduleNativeAlerts() {
-    if (!NATIVE) return; clearTimeout(nativeAlertTimer);
+    if (!NATIVE) return; scheduleChecks(); clearTimeout(nativeAlertTimer);
     nativeAlertTimer = setTimeout(() => { window.ckNative.schedule(state.settings.notify && nativeNotifOk && state.onboarded && S() ? plannedAlerts(10) : []).catch(() => {}); }, 1500);
   }
   async function nativeRefresh() { if (!NATIVE) return; try { nativeGeo = await window.ckNative.geoStatus(); } catch { nativeGeo = null; } nativeReconcile(); }
@@ -1486,33 +1889,74 @@
     if (!NATIVE || !state.settings.tracking) return; clearTimeout(fenceTimer);
     fenceTimer = setTimeout(() => window.ckNative.startGeofence(state.settings.fences).then(nativeRefresh).catch(() => {}), 1200);
   }
-  // Turn the building enter/exit log (recorded by Android even while the app was closed) into attendance
+  // Times when Android takes a one-off GPS fix: three per class (four for a lab), for the next 7 days
+  function classCheckTimes(days = 7) {
+    const sem = S(); if (!sem) return [];
+    const out = [], t0 = now().getTime();
+    for (let d = 0; d <= days; d++) {
+      const date = addDays(now(), d);
+      for (const i of instancesOn(date, sem)) {
+        if (sem.offDays.includes(i.iso)) continue;
+        const a = i.start.getTime(), b = i.end.getTime(), len = b - a;
+        const pts = len > 90 * 60000 ? [a + 12 * 60000, a + len * 0.4, a + len * 0.7, b - 12 * 60000] : [a + 8 * 60000, a + len / 2, b - 8 * 60000];
+        for (const x of pts) if (x > t0 + 10000) out.push(Math.round(x));
+      }
+    }
+    return out.sort((x, y) => x - y).slice(0, 120);
+  }
+  let checksTimer = null;
+  function scheduleChecks() {
+    if (!NATIVE || !window.ckNative.setChecks) return; clearTimeout(checksTimer);
+    checksTimer = setTimeout(() => { window.ckNative.setChecks(state.settings.tracking && state.onboarded && S() ? classCheckTimes() : []).catch(() => {}); }, 1600);
+  }
+  // A fix counts as "inside" when the building circle and the fix's accuracy circle overlap enough
+  function fixVerdict(f) {
+    const acc = Math.min(f.acc || 0, 150);
+    let best = null;
+    for (const fc of state.settings.fences) {
+      const d = dist(f, fc);
+      if (d <= fc.r + Math.min(acc, 35)) return { inside: true, fence: fc };
+      const margin = d - fc.r - Math.max(acc, 20);
+      if (best == null || margin < best) best = margin;
+    }
+    // clearly outside only when even the accuracy circle is well away from every building and the fix is decent
+    return { inside: false, clearlyOut: acc <= 120 && best > 40 };
+  }
+  // Turn Android's records (building enter/exit + class-time fixes) into attendance.
+  // Present: inside at any point of the class. Absent: only when ≥2 good fixes during the class were all clearly
+  // away from EEE/CSE and the building log never saw you. Anything uncertain is left for you to tick.
   async function nativeReconcile() {
     if (!NATIVE || reconciling || !state.onboarded || !S()) return;
     const per = state.settings.trackPeriods || []; if (!per.length) return;
     reconciling = true;
     try {
       const events = (await window.ckNative.geoEvents()).sort((a, b) => a.t - b.t);
-      const nowMs = now().getTime(), ivals = []; let openAt = null;
+      const nowMs = now().getTime(), ivals = [], open = {};
+      const closeAll = (t) => { for (const k of Object.keys(open)) { ivals.push([open[k], t]); delete open[k]; } };
+      const fixes = [];
       for (const e of events) {
-        if (e.id === '_system') { if ((e.type === 'boot' || e.type === 'stopped') && openAt != null) { ivals.push([openAt, e.t]); openAt = null; } continue; }
-        if (e.type === 'enter' && openAt == null) openAt = e.t;
-        else if (e.type === 'exit' && openAt != null) { ivals.push([openAt, e.t]); openAt = null; }
+        if (e.type === 'fix') { fixes.push(e); continue; }
+        if (e.id === '_system') { if (e.type === 'boot' || e.type === 'stopped') closeAll(e.t); continue; }
+        // each building has its own in/out state — an exit from CSE must not end a stay in EEE
+        if (e.type === 'enter') { if (open[e.id] == null) open[e.id] = e.t; }
+        else if (e.type === 'exit' && open[e.id] != null) { const from = open[e.id]; delete open[e.id]; ivals.push([from, e.t]); }
       }
-      if (openAt != null) ivals.push([openAt, nowMs]);
-      const covered = (a, b) => per.some((x) => x.from <= a && (x.to == null || x.to >= b));
-      const sem = S(), first = Math.min(...per.map((x) => x.from));
+      for (const k of Object.keys(open)) ivals.push([open[k], nowMs]);
+      const first = Math.min(...per.map((x) => x.from));
+      const sem = S();
       let nP = 0, nA = 0;
       for (const i of allInstances(sem)) {
         const ws = i.start.getTime() - 10 * 60000, we = i.end.getTime();
         if (we < first || ws > nowMs) continue;
         const rec = sem.records[i.key];
         if ((rec && rec.src !== 'gps') || statusOf(i, sem) === 'OFF') continue;
-        const inside = ivals.some(([a, b]) => a <= we && b >= ws);
-        if (inside) { if (!rec || rec.s !== 'P') { setStatus(i, 'P', 'gps', sem); nP++; } }
-        else if (we <= nowMs && covered(ws, we) && !rec) { setStatus(i, 'A', 'gps', sem); nA++; }
+        const inFix = fixes.filter((f) => f.t >= ws && f.t <= we + 5 * 60000).map(fixVerdict);
+        const inside = ivals.some(([a, b]) => a <= we && b >= ws + 10 * 60000) || inFix.some((v) => v.inside);
+        if (inside) { if (!rec || rec.s !== 'P') { setStatus(i, 'P', 'gps', sem); nP++; } continue; }
+        if (rec) continue;
+        if (we <= nowMs && inFix.length >= 2 && inFix.every((v) => v.clearlyOut)) { setStatus(i, 'A', 'gps', sem); nA++; }
       }
-      if (nP || nA) { save(); toast(`Auto attendance: ${nP ? nP + ' present' : ''}${nP && nA ? ', ' : ''}${nA ? nA + ' absent' : ''}`, '📡'); softRefresh(); }
+      if (nP || nA) { save(); toast(`Auto attendance: ${nP ? nP + ' present' : ''}${nP && nA ? ', ' : ''}${nA ? nA + ' absent' : ''}`, 'locate'); softRefresh(); }
     } catch { /* ignore */ }
     reconciling = false;
   }
@@ -1669,6 +2113,7 @@
       case 'rmode': ui.routineMode = el.dataset.v; render(); break;
       case 'go-template': ui.routineMode = 'template'; go('routine'); break;
       case 'rweek': ui.routineWeek = Math.max(1, Math.min(sem.weeks, ui.routineWeek + Number(el.dataset.d))); softRefresh(); break;
+      case 'rday': ui.rday = el.dataset.v; $$('.daypick button').forEach((b) => b.classList.toggle('on', b === el)); railTo(el.dataset.v); break;
       case 'add-slot': slotSheet(el.dataset.day, el.dataset.p); break;
       case 'edit-slot': slotSheet(el.dataset.day, null, sem.routine[el.dataset.day].find((x) => x.id === el.dataset.id)); break;
       case 'inst': instSheet(el.dataset.day, el.dataset.id, el.dataset.iso); break;
@@ -1706,10 +2151,31 @@
       case 'lt-del': sem.labtests = sem.labtests.filter((c) => c.id !== ltDraft.id); save(); closeSheet(); softRefresh(); toast('Lab test removed'); break;
       case 'perm-notif': await enableNotifications(true); break;
       case 'perm-loc': if (NATIVE) await nativeTrackStart(); else { state.settings.tracking = true; save(); startTracking(); toast('Location on — keep classkoytay open during class', '📡'); render(true); } break;
-      case 'fac-open': facSheet(el.dataset.name); break;
+      case 'fac-dept': ui.facDept = el.dataset.v; lastView = ''; render(); break;
+      case 'cv-code': coverInit(el.dataset.v); render(true); queueCoverPreview(); break;
+      case 'cv-edit': coverEditSheet(el.dataset.v); break;
+      case 'lab-code': ui.labCode = el.dataset.v; render(true); break;
+      case 'lab-new': { const l = newLab(el.dataset.code, el.dataset.x != null ? Number(el.dataset.x) : null, el.dataset.kind || null); go('lab', l.id); break; }
+      case 'lab-addrow': { const l = curLab(); if (!l) break; for (let k = 0; k < Number(el.dataset.n || 1); k++) l.rows.push(l.cols.map(() => '')); l.t = Date.now(); save(); render(true); break; }
+      case 'lab-delrow': { const l = curLab(); if (!l) break; l.rows.splice(Number(el.dataset.r), 1); if (!l.rows.length) l.rows.push(l.cols.map(() => '')); save(); render(true); break; }
+      case 'lab-cols': labColsSheet(); break;
+      case 'lab-col': labColsSheet(Number(el.dataset.j)); break;
+      case 'lab-colsave': { const l = curLab(); if (!l) break; const j = Number(el.dataset.j), c = l.cols[j]; const k = ($('#lcK').value.trim().replace(/[^A-Za-z0-9_]/g, '') || c.k); const f = $('#lcF').value.trim();
+        if (f) { try { compileF(f); } catch (er) { toast(er.message, '!'); break; } }
+        if (k !== c.k && l.cols.some((x, i) => i !== j && x.k === k)) { toast('Another column uses that key', '!'); break; }
+        if (k !== c.k) l.cols.forEach((x) => { if (x.f) x.f = x.f.replace(new RegExp(`\\b${c.k}\\b`, 'g'), k); }); if (l.x === c.k) l.x = k; if (l.y === c.k) l.y = k;
+        Object.assign(c, { k, l: $('#lcL').value.trim() || k, u: $('#lcU').value.trim(), f }); save(); closeSheet(); render(true); break; }
+      case 'lab-coladd': { const l = curLab(); if (!l) break; let n = l.cols.length + 1, k = `c${n}`; while (l.cols.some((x) => x.k === k)) k = `c${++n}`; l.cols.push({ k, l: el.dataset.f ? 'Result' : `Column ${n}`, u: '', f: el.dataset.f ? (l.cols[0] ? l.cols[0].k : '0') : '' }); l.rows.forEach((r) => r.push('')); save(); render(true); labColsSheet(l.cols.length - 1); break; }
+      case 'lab-coldel': { const l = curLab(); if (!l || l.cols.length < 2) { toast('A table needs at least one column', '!'); break; } const j = Number(el.dataset.j); l.cols.splice(j, 1); l.rows.forEach((r) => r.splice(j, 1)); save(); closeSheet(); render(true); break; }
+      case 'lab-colmove': { const l = curLab(); if (!l) break; const j = Number(el.dataset.j), k = j + Number(el.dataset.d); if (k < 0 || k >= l.cols.length) break; [l.cols[j], l.cols[k]] = [l.cols[k], l.cols[j]]; l.rows.forEach((r) => { [r[j], r[k]] = [r[k], r[j]]; }); save(); closeSheet(); render(true); break; }
+      case 'lab-pdf': { const l = (state.labs || []).find((x) => x.id === el.dataset.id); if (!l) break; el.disabled = true; try { await labPDF(l); } catch (er) { toast('Could not make the PDF: ' + ((er && er.message) || er), '!'); } el.disabled = false; break; }
+      case 'lab-csv': { const l = (state.labs || []).find((x) => x.id === el.dataset.id); if (l) labCSV(l); break; }
+      case 'lab-cover': { const l = (state.labs || []).find((x) => x.id === el.dataset.id); if (!l) break; coverInit(l.code); coverDraft.title = 'LAB Report'; coverDraft.expNo = Number(l.expNo) || coverDraft.expNo; if (l.title) coverDraft.expName = l.title; go('cover'); break; }
+      case 'lab-dup': { const l = (state.labs || []).find((x) => x.id === el.dataset.id); if (!l) break; const c = JSON.parse(JSON.stringify(l)); c.id = uid(); c.t = Date.now(); c.title = `${l.title} (copy)`; state.labs.push(c); save(); go('lab', c.id); break; }
+      case 'lab-del': if (confirm('Delete this data table?')) { state.labs = state.labs.filter((x) => x.id !== el.dataset.id); save(); go('labs'); } break;
       case 'fac-add': facAddSheet(); break;
-      case 'fac-save': { const name = $('#faName').value.trim(); if (!name) { toast('Enter a name', '!'); break; } (state.settings.customFaculty ||= []).push({ name, desig: $('#faDesig').value, ini: $('#faIni').value.trim().toUpperCase(), dept: $('#faDept').value.trim(), email: $('#faEmail').value.trim(), field: '', degrees: '' }); save(); closeSheet(); softRefresh(); toast(`${name} added`); break; }
-      case 'fac-del': state.settings.customFaculty = (state.settings.customFaculty || []).filter((f) => f.name !== el.dataset.name); save(); closeSheet(); softRefresh(); toast('Removed'); break;
+      case 'fac-save': { const name = $('#faName').value.trim(); if (!name) { toast('Enter a name', '!'); break; } (state.settings.customFaculty ||= []).push({ name, desig: $('#faDesig').value, ini: $('#faIni').value.trim().toUpperCase(), dept: $('#faDept').value.trim() || 'EEE', email: $('#faEmail').value.trim(), phone: $('#faPhone').value.trim(), field: '', degrees: '' }); save(); closeSheet(); softRefresh(); toast(`${name} added`); break; }
+      case 'fac-del': state.settings.customFaculty = (state.settings.customFaculty || []).filter((f) => f.name !== el.dataset.name); save(); closeSheet(); go('faculty'); toast('Removed'); break;
       case 'cover-with': closeSheet(); if (!coverDraft.code) coverInit(); coverDraft.teachers = [el.dataset.name]; go('cover'); break;
       case 'cv-title': coverDraft.title = el.dataset.v; render(true); queueCoverPreview(); break;
       case 'cv-no': coverDraft.expNo = Math.max(1, Math.min(30, Number(coverDraft.expNo) + Number(el.dataset.d))); el.parentElement.querySelector('.val').textContent = pad(coverDraft.expNo); queueCoverPreview(); break;
@@ -1752,6 +2218,9 @@
     if (t.matches('[data-cv]')) { const k = t.dataset.cv; if (k === 'code') { coverInit(t.value); render(true); } else { coverDraft[k] = t.value; if (k === 'dateExp') { coverDraft.dateSub = nextLabAfter(coverDraft.code, t.value) || iso(addDays(parseISO(t.value), 7)); render(true); } } queueCoverPreview(); return; }
     if (t.matches('[data-cvt]')) { coverDraft.teachers[Number(t.dataset.cvt)] = t.value; render(true); queueCoverPreview(); return; }
     if (t.matches('[data-prof]')) { state.profile[t.dataset.prof] = t.value.trim(); save(); return; }
+    if (t.id === 'facPhone') { const edits = state.settings.facultyEdits || (state.settings.facultyEdits = {}); const cf = (state.settings.customFaculty || []).find((f) => f.name === t.dataset.name); if (cf) cf.phone = t.value.trim(); else edits[t.dataset.name] = { ...(edits[t.dataset.name] || {}), phone: t.value.trim() }; save(); render(true); toast('Phone saved'); return; }
+    if (t.id === 'labOther') { if (t.value) { ui.labCode = t.value; render(true); } return; }
+    if (t.matches('[data-labf]')) { const l = curLab(); if (!l) return; const k = t.dataset.labf; l[k] = t.type === 'checkbox' ? t.checked : t.value; l.t = Date.now(); save(); if (['x', 'y', 'logx'].includes(k)) { const p = $('#labPlot'); if (p) p.innerHTML = l.x && l.y ? plotSvg(l) : ''; } return; }
     if (t.id === 'facDesig') { const edits = state.settings.facultyEdits || (state.settings.facultyEdits = {}); const cf = (state.settings.customFaculty || []).find((f) => f.name === t.dataset.name); if (cf) cf.desig = t.value; else edits[t.dataset.name] = { ...(edits[t.dataset.name] || {}), desig: t.value }; save(); softRefresh(); toast('Designation updated'); return; }
     switch (t.id) {
       case 'onbSat': onb.weekSat = t.value; render(); break;
@@ -1788,9 +2257,14 @@
     if (t.matches('[data-lt]')) ltDraft[t.dataset.lt] = t.value;
     if (t.matches('[data-cv]') && t.tagName !== 'SELECT' && t.type !== 'date') { coverDraft[t.dataset.cv] = t.value; queueCoverPreview(); }
     if (t.matches('[data-prof]')) { state.profile[t.dataset.prof] = t.value; persist(); queueCoverPreview(); }
+    if (t.matches('[data-lab]')) { const l = curLab(); if (!l) return; const [r, j] = t.dataset.lab.split(',').map(Number); l.rows[r][j] = t.value; l.t = Date.now(); persist(); clearTimeout(t._d); t._d = setTimeout(() => { save(); }, 600); refreshLabCalc(l); return; }
+    if (t.matches('[data-cv="expName"]')) { const box = $('#cvSuggest'); if (box) { const q = t.value.trim().toLowerCase(); box.querySelectorAll('button').forEach((b) => { b.style.display = !q || b.dataset.v.toLowerCase().includes(q) ? '' : 'none'; }); } }
     if (t.id === 'facQ') { ui.facQ = t.value; const pos = t.selectionStart; clearTimeout(t._d); t._d = setTimeout(() => { render(true); const n = $('#facQ'); n.focus(); n.setSelectionRange(pos, pos); }, 180); }
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeSheet();
+    if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-lab]')) { e.preventDefault(); const [r, j] = e.target.dataset.lab.split(',').map(Number); const nx = $(`[data-lab="${r + 1},${j}"]`); if (nx) nx.focus(); else { const l = curLab(); if (l) { l.rows.push(l.cols.map(() => '')); save(); render(true); setTimeout(() => $(`[data-lab="${r + 1},${j}"]`)?.focus(), 30); } } }
+  });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (state.settings.tracking && !NATIVE) requestWake(); onResume(); } });
   function onResume() { tick(); nativeRefresh().then(resumeBackgroundGrant); if (cloudUser) cloudCheck(false); softRefresh(); }
 
